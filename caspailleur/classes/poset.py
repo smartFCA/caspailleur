@@ -266,11 +266,21 @@ class Poset:
             pos = {elem: (x, max_y - y) for elem, (x, y) in pos.items()}
         return {elem: (float(x), float(y)) for elem, (x, y) in pos.items()}
 
-    def draw(self, layout_type: Literal[tuple(LINE_LAYOUT_REGISTRY)] = 'odis-sugiyama',  ax: plt.Axes = None, **draw_kwargs) -> None:
+    def draw(
+            self,
+            layout_type: Literal[tuple(LINE_LAYOUT_REGISTRY)] | Literal['auto'] = 'auto',
+            ax: plt.Axes = None, figsize: tuple[int, int] = None,
+            **draw_kwargs
+    ) -> None:
         ax = plt.gca() if ax is None else ax
-        graph = self.to_networkx()
+        if layout_type == 'auto':
+            layout_type = 'odis-dimdraw' if len(self) < 1000 else 'odis-sugiyama'  # TODO: Chose a proper threshold value
         if 'pos' not in draw_kwargs:
             draw_kwargs['pos'] = self.line_layout(layout_type=layout_type, smallest_on_top=False)
+        if figsize is not None:
+            plt.gcf().set_size_inches(*figsize)
+
+        graph = self.to_networkx()
         nx.draw(graph, ax=ax, with_labels=True, **draw_kwargs)
 
     @property
