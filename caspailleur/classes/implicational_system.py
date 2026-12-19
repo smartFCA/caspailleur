@@ -4,8 +4,6 @@ from copy import deepcopy
 from numbers import Number
 from typing import Literal, Union, overload, Callable, Self, Optional
 
-from bitarray.util import subset as basubset
-
 from tqdm.auto import tqdm
 
 from caspailleur.algorithms.implication_bases import iter_proper_premises_for_closure
@@ -204,6 +202,11 @@ class ImplicationalSystem:
     @property
     def base_set(self) -> set[TAttribute]:
         return set(self._attributes_order)
+
+    @property
+    def base_poset(self) -> 'Poset[TAttribute]':
+        from caspailleur import Poset
+        return Poset(self.base_set, {(b,a) for a in self.base_set for b in self.saturate([a])})
 
     def iterate_closures(
             self,
