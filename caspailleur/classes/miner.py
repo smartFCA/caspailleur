@@ -1,12 +1,12 @@
 from caspailleur import ImplicationalSystem
 
 CAS_POSET = ImplicationalSystem({
-    tuple(): ['Description'],
-    ('ShortGen',): ['MinGen'],
-    ('ConciseGen',): ['ShortGen'],
-    ('Proper Premise',) : ['MinGen'],
-    ('Pseudo Closure',): [],
-    ('Closure',): [],
-    ('Frequent Closure',): ['Closure'],
-    ('Stable Closure',): ['Frequent Closure']
+    tuple(): ['Descriptions'],
+    ('ShortGens',): ['MinGens'],
+    ('ConciseGens',): ['ShortGens'],
+    ('Proper Premises',) : ['MinGens'],
+    ('Pseudo Closures',): [],
+    ('Closures',): [],
+    ('Frequent Closures',): ['Closures'],
+    ('Stable Closures',): ['Frequent Closures']
 }).base_poset
