@@ -35,7 +35,7 @@ def register_miner_algorithm(
 
 @register_miner_algorithm(
     name='depth_traversal',
-    output='descriptions',
+    output='description',
     direction='descending',
     traversal_type='depth'
 )
@@ -51,7 +51,7 @@ def depth_traversal(ground_set: Iterable[T]) -> Iterator[tuple[T,...]]:
 
 @register_miner_algorithm(
     name='width_traversal',
-    output='descriptions',
+    output='description',
     direction='descending',
     traversal_type='width'
 )
@@ -68,7 +68,7 @@ def width_traversal(ground_set: Iterable[T]) -> Iterator[tuple[T,...]]:
 
 @register_miner_algorithm(
     name='lectic_traversal',
-    output='descriptions',
+    output='description',
     direction='descending',
     traversal_type='lectic'
 )
@@ -85,7 +85,7 @@ def lectic_traversal(ground_set: Iterable[T]) -> Iterator[tuple[T,...]]:
 
 @register_miner_algorithm(
     name='reverse_lectic_traversal',
-    output='descriptions',
+    output='description',
     direction='descending',
     traversal_type='reverse_lectic'
 )
