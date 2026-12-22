@@ -7,7 +7,7 @@ from collections.abc import Hashable, Iterable, Callable
 from itertools import combinations
 from typing import TypeVar, Protocol, Literal
 
-from caspailleur import CAS_POSET
+#from caspailleur import CAS_POSET
 from caspailleur.algorithms.base_functions import powerset
 
 T = TypeVar('T', bound=Hashable)
@@ -23,7 +23,7 @@ class DefinitionProtocol(Protocol):
 
 DEFINITIONS_REGISTRY: dict[str, dict] = dict()
 
-def register_definition(name: Literal[tuple(CAS_POSET)]):
+def register_definition(name):# Literal[tuple(CAS_POSET)]):
     def decorator(func: DefinitionProtocol) -> DefinitionProtocol:
         #assert key not in CLOSURE_ITERATOR_REGISTRY
         DEFINITIONS_REGISTRY[name] = {'function': func}
@@ -31,13 +31,17 @@ def register_definition(name: Literal[tuple(CAS_POSET)]):
     return decorator
 
 
-@register_definition('Closure')
+@register_definition('description')
+def is_description(description: Iterable[T], closure_func: Callable[[Iterable[T]], Iterable[T]] = None) -> bool:
+    return True
+
+@register_definition('closure')
 def is_closed(description: Iterable[T], closure_func: Callable[[Iterable[T]], Iterable[T]]) -> bool:
     description = set(description)
     return set(closure_func(description)) == description
 
 
-@register_definition('Quasi Closure')
+@register_definition('quasi closure')
 def is_quasi_closed(description: Iterable[T], closure_func: Callable[[Iterable[T]], Iterable[T]]) -> bool:
     description = set(description)
     closure_ = set(closure_func(description))
@@ -49,7 +53,7 @@ def is_quasi_closed(description: Iterable[T], closure_func: Callable[[Iterable[T
     return True
 
 
-@register_definition('Pseudo Closure')
+@register_definition('pseudo closure')
 def is_pseudo_closed(description: Iterable[T], closure_func: Callable[[Iterable[T]], Iterable[T]]) -> bool:
     # From M.Wild (2017), Theoretical Computer Science 658, 2017:
     # Pseudoclosed set is the minimal properly quasiclosed set
@@ -69,7 +73,7 @@ def is_pseudo_closed(description: Iterable[T], closure_func: Callable[[Iterable[
     return True
 
 
-@register_definition('Proper Premise')
+@register_definition('proper premise')
 def is_proper_premise(description: Iterable[T], closure_func: Callable[[Iterable[T]], Iterable[T]]) -> bool:
     description = set(description)
     closure = set(closure_func(description))
@@ -83,7 +87,7 @@ def is_proper_premise(description: Iterable[T], closure_func: Callable[[Iterable
         return False
     return True
 
-@register_definition('Minimal Generator')
+@register_definition('minimal generator')
 def is_minimal_generator(description: Iterable[T], closure_func: Callable[[Iterable[T]], Iterable[T]]) -> bool:
     description = set(description)
     closure_ = set(closure_func(description))
@@ -92,7 +96,7 @@ def is_minimal_generator(description: Iterable[T], closure_func: Callable[[Itera
             return False
     return True
 
-@register_definition('Smallest Generator')
+@register_definition('smallest generator')
 def is_smallest_generator(description: Iterable[T], closure_func: Callable[[Iterable[T]], Iterable[T]]) -> bool:
     """Also known as Passkey and Minimum generator"""
     description = set(description)
@@ -106,7 +110,7 @@ def is_smallest_generator(description: Iterable[T], closure_func: Callable[[Iter
     return True
 
 
-@register_definition("Concise Generator")
+@register_definition("concise generator")
 def is_concise_generator(description: Iterable[T], closure_func: Callable[[Iterable[T]], Iterable[T]]) -> bool:
     def binclosure(descr: set[T]) -> set[T]:
         binclos = set(descr)

@@ -6,3 +6,4 @@ from caspailleur.classes.implicational_backends import IMPLICATIONAL_BACKEND_REG
 from caspailleur.algorithms.layouts import LINE_LAYOUT_REGISTRY, register_line_layout
 from caspailleur.classes.poset_measures import POSET_MEASURE_REGISTRY, register_poset_measure
 from caspailleur.classes.poset_backends import POSET_BACKEND_REGISTRY, register_poset_backend
+from caspailleur.algorithms.mine_descriptions import MINER_ALGO_REGISTRY, register_miner_algorithm

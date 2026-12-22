@@ -3,7 +3,7 @@ from collections import deque
 from collections.abc import Hashable, Iterable, Iterator
 from typing import TypeVar, Protocol, Literal
 
-from caspailleur import CAS_POSET
+#from caspailleur import CAS_POSET
 
 T = TypeVar('T', bound=Hashable)
 class MinerAlgoProtocol(Protocol):
@@ -19,7 +19,7 @@ class MinerAlgoProtocol(Protocol):
 MINER_ALGO_REGISTRY: dict[str, dict] = dict()
 
 def register_miner_algorithm(
-        name: str, output: Literal[tuple(CAS_POSET)],
+        name: str, output,#: Literal[tuple(CAS_POSET)],
         direction: Literal['ascending', 'descending'] = None,
         traversal_type: Literal['depth', 'width', 'lectic', 'reverse_lectic'] = None,
 ):
