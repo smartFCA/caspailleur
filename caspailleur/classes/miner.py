@@ -2,8 +2,8 @@ from caspailleur import ImplicationalSystem
 
 CAS_POSET = ImplicationalSystem({
     tuple(): ['Description'],
-    ('ShortGen',): ['MinGen'],
-    ('ConciseGen',): ['ShortGen'],
+    ('SmallGen',): ['MinGen'],
+    ('ConciseGen',): ['SmallGen'],
     ('Proper Premise',) : ['MinGen'],
     ('Pseudo Closure',): ['Quasi Closure'],
     ('Closure',): ['Quasi Closure'],

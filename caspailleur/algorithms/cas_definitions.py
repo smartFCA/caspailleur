@@ -92,8 +92,8 @@ def is_minimal_generator(description: Iterable[T], closure_func: Callable[[Itera
             return False
     return True
 
-@register_definition('ShortGen')
-def is_shortest_generator(description: Iterable[T], closure_func: Callable[[Iterable[T]], Iterable[T]]) -> bool:
+@register_definition('SmallGen')
+def is_smallest_generator(description: Iterable[T], closure_func: Callable[[Iterable[T]], Iterable[T]]) -> bool:
     """Also known as Passkey and Minimum generator"""
     description = set(description)
     if not is_minimal_generator(description, closure_func):
@@ -115,7 +115,7 @@ def is_concise_generator(description: Iterable[T], closure_func: Callable[[Itera
         return binclos
 
     description = set(description)
-    if not is_shortest_generator(description, closure_func):
+    if not is_smallest_generator(description, closure_func):
         return False
 
     closure_ = set(closure_func(description))
