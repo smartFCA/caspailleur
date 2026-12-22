@@ -83,7 +83,7 @@ def is_proper_premise(description: Iterable[T], closure_func: Callable[[Iterable
         return False
     return True
 
-@register_definition('MinGen')
+@register_definition('Minimal Generator')
 def is_minimal_generator(description: Iterable[T], closure_func: Callable[[Iterable[T]], Iterable[T]]) -> bool:
     description = set(description)
     closure_ = set(closure_func(description))
@@ -92,7 +92,7 @@ def is_minimal_generator(description: Iterable[T], closure_func: Callable[[Itera
             return False
     return True
 
-@register_definition('SmallGen')
+@register_definition('Smallest Generator')
 def is_smallest_generator(description: Iterable[T], closure_func: Callable[[Iterable[T]], Iterable[T]]) -> bool:
     """Also known as Passkey and Minimum generator"""
     description = set(description)
@@ -106,7 +106,7 @@ def is_smallest_generator(description: Iterable[T], closure_func: Callable[[Iter
     return True
 
 
-@register_definition("ConciseGen")
+@register_definition("Concise Generator")
 def is_concise_generator(description: Iterable[T], closure_func: Callable[[Iterable[T]], Iterable[T]]) -> bool:
     def binclosure(descr: set[T]) -> set[T]:
         binclos = set(descr)

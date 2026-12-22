@@ -2,11 +2,9 @@ from caspailleur import ImplicationalSystem
 
 CAS_POSET = ImplicationalSystem({
     tuple(): ['Description'],
-    ('SmallGen',): ['MinGen'],
-    ('ConciseGen',): ['SmallGen'],
-    ('Proper Premise',) : ['MinGen'],
+    ('Smallest Generator',): ['Minimal Generator'],
+    ('Concise Generator',): ['Smallest Generator'],
+    ('Proper Premise',) : ['Minimal Generator'],
     ('Pseudo Closure',): ['Quasi Closure'],
-    ('Closure',): ['Quasi Closure'],
-    ('Frequent Closure',): ['Closure'],
-    ('Stable Closure',): ['Frequent Closure'],
+    ('Closure',): ['Quasi Closure']
 }).base_poset
