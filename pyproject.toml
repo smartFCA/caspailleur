@@ -34,5 +34,4 @@ Homepage = "https://github.com/smartFCA/caspailleur"
 py-modules = ["caspailleur"]
 
 [tool.setuptools.packages]
-find = {}  # Scanning implicit namespaces is active by default
-
+find = {exclude= ["build*"]}  # Scanning implicit namespaces is active by default
