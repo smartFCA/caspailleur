@@ -157,6 +157,10 @@ class FormalContext:
             return ImplicationalSystem.from_context(self.T, min_support=0, use_tqdm=use_tqdm)
         raise ValueError(f"Domain {domain} is not supported. Possible domains: 'attributes', 'objects'.")
 
+    def closure_system(self, domain: Literal['attributes', 'objects'] = 'attributes') -> 'ClosureSystem':
+        from caspailleur.classes.closure_system import ClosureSystem
+        return ClosureSystem.from_data(self, domain)
+
     ##########################
     # Input/output interface #
     ##########################

@@ -1,5 +1,6 @@
 from collections.abc import Hashable, Callable, Iterator
-from typing import TypeVar, Generic
+from typing import TypeVar, Generic, Self, Literal
+
 from tqdm.auto import tqdm
 
 from caspailleur.classes.poset import Poset
@@ -40,6 +41,34 @@ class ClosureSystem(Generic[T]):
             return False
 
         return self.ground_set == other.ground_set and self.lattice() == other.lattice()
+
+    @classmethod
+    def from_data(cls, data, domain: Literal['objects', 'attributes'] = 'attributes') -> Self:
+        from caspailleur.classes.formal_context import FormalContext
+        from caspailleur.classes.concept_lattice import ConceptLattice
+
+        if isinstance(data, (FormalContext, ConceptLattice)) :
+            if domain == 'objects':
+                return cls(data.objects, data.object_closure)
+            if domain == 'attributes':
+                return  cls(data.attributes, data.attribute_closure)
+
+        from caspailleur.classes.formal_context_backend import FormalContextBackend
+
+        if isinstance(data, FormalContextBackend):
+            if domain == 'objects':
+                return cls(set(range(data.n_objects)), data.object_closure)
+            if domain == 'attributes':
+                return cls(set(range(data.n_attributes)), data.attribute_closure)
+
+        from caspailleur.classes.implicational_system import ImplicationalSystem
+        if isinstance(data, ImplicationalSystem):
+            return cls(data.base_set, data.saturate)
+        from caspailleur.classes.implicational_backends import ImplicationalSystemBackend
+        if isinstance(data, ImplicationalSystemBackend):
+            return cls(set(range(data.base_set_len)), data.saturate)
+
+        raise ValueError('Invalid data type')
 
     ################################################
     # Access all closed sets of the closure system #

@@ -34,6 +34,10 @@ class ConceptLattice(Poset):
     def implications(self, domain: Literal['objects', 'attributes'] = 'attributes', use_tqdm: bool = False) -> ImplicationalSystem:
         return ImplicationalSystem.from_concept_lattice(self, domain, use_tqdm=use_tqdm)
 
+    def closure_system(self, domain: Literal['attributes', 'objects'] = 'attributes') -> 'ClosureSystem':
+        from caspailleur.classes.closure_system import ClosureSystem
+        return ClosureSystem.from_data(self, domain)
+
     ###################
     # Other functions #
     ###################

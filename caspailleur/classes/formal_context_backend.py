@@ -1,7 +1,6 @@
 from abc import ABC, abstractmethod
 from collections.abc import Iterable, Iterator
-from typing import Self
-
+from typing import Self, Literal
 
 FORMAL_CONTEXT_BACKEND_REGISTRY: dict[str, type['FormalContextBackend']] = dict()
 
@@ -45,6 +44,10 @@ class FormalContextBackend(ABC):
     @abstractmethod
     def incidence(self, value: Iterator[tuple[int, int]]):
         pass
+
+    def closure_system(self, domain: Literal['attributes', 'objects'] = 'attributes') -> 'ClosureSystem':
+        from caspailleur.classes.closure_system import ClosureSystem
+        return ClosureSystem.from_data(self, domain)
 
     #####################################################
     # Basic mathematical operations on a Formal Context #

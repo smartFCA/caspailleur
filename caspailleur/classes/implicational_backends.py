@@ -70,6 +70,10 @@ class ImplicationalSystemBackend(ABC):
             saturated = saturated | self.saturate([attribute], single_pass)
         return saturated
 
+    def closure_system(self) -> 'ClosureSystem':
+        from caspailleur.classes.closure_system import ClosureSystem
+        return ClosureSystem.from_data(self)
+
     @abstractmethod
     def add(self, premise: Iterable[int], conclusion: Iterable[int]):
         pass

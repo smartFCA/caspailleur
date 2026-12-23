@@ -109,6 +109,9 @@ class ImplicationalSystem:
         implications = {ppremise: conclusion - ppremise for ppremise, conclusion in impls_iterator}
         return cls(implications, attributes_list=elements)
 
+    def closure_system(self) -> 'ClosureSystem':
+        from caspailleur.classes.closure_system import ClosureSystem
+        return ClosureSystem.from_data(self)
 
     ########################
     # Backend manipulation #
