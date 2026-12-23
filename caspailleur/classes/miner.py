@@ -1,13 +1,14 @@
-from collections.abc import Iterator, Iterable
+from collections.abc import Iterator, Iterable, Callable
 from functools import partial
-from typing import Literal, Hashable, TypeVar
+from typing import Literal, Hashable, TypeVar, Any, Optional
 
 from caspailleur.algorithms.cas_definitions import DEFINITIONS_REGISTRY
-from caspailleur.classes.implicational_system import ImplicationalSystem
+from caspailleur.classes.implicational_system import ImplicationalSystem, ImplicationalSystemBackend
 from caspailleur.classes.closure_system import ClosureSystem
 from caspailleur.algorithms.mine_descriptions import MINER_ALGO_REGISTRY
 from caspailleur.classes.poset import Poset
-
+from caspailleur.classes.formal_context import FormalContext, FormalContextBackend
+from caspailleur.classes.concept_lattice import ConceptLattice
 
 CAS_POSET: Poset = ImplicationalSystem({
     tuple(): ['description'],
@@ -19,32 +20,39 @@ CAS_POSET: Poset = ImplicationalSystem({
 }).base_poset
 
 T = TypeVar('T', bound=Hashable)
+DataFormat = FormalContext | FormalContextBackend | ConceptLattice | ImplicationalSystem | ImplicationalSystemBackend | ClosureSystem
 
 
-class Miner:
+class CASetMiner:
     PF_SUFFIX = '_POSTFILTER'
 
-    def __init__(self, cas: Literal[tuple(CAS_POSET)]):
-        assert cas in DEFINITIONS_REGISTRY
+    def __init__(self, data: DataFormat = None, cas: Literal[tuple(CAS_POSET)] = None):
+        self.closys, self.back_front_mapping = self.parse_data(data) if data is not None else (None, None)
+        assert cas is None or cas in DEFINITIONS_REGISTRY
         self.cas = cas
 
     def mine(
             self,
-            data: ClosureSystem[T],
             algorithm: str,
             cas: Literal[tuple(CAS_POSET)] = None,
+            data: DataFormat = None,
     ) -> Iterator[Iterable[T]]:
         cas = cas if cas is not None else self.cas
+        assert cas is not None and cas in DEFINITIONS_REGISTRY
+
         available_algos = self.algorithms(cas=cas, include_postfilter_algorithms=True)
         assert algorithm in available_algos
 
-        closys: ClosureSystem = data
+        closys, back_front_mapping = self.parse_data(data) if data is not None else (self.closys, self.back_front_mapping)
 
         mine_func = MINER_ALGO_REGISTRY[algorithm.rstrip(self.PF_SUFFIX)]['function']
         output = mine_func(closys.ground_set)
         if algorithm.endswith(self.PF_SUFFIX):
             definition_check = partial(DEFINITIONS_REGISTRY[cas]['function'], closure_func=closys.closure_func)
-            output = (descr for descr in output if definition_check(descr))
+            output = filter(definition_check, output)
+
+        if back_front_mapping is not None:
+            output = map(back_front_mapping, output)
         return output
 
 
@@ -65,3 +73,19 @@ class Miner:
                 if algdata['output'] in sub_cas
             }
         return algos
+
+    @staticmethod
+    def parse_data(data: DataFormat) -> tuple[ClosureSystem, Optional[Callable[[Any], Any]]]:
+        if isinstance(data, ClosureSystem):
+            return data, None
+
+        if isinstance(data, (FormalContext, ImplicationalSystem)):
+            return data.backend.closure_system(), data._idxs2attrs
+
+        if isinstance(data, ConceptLattice):
+            return data.closure_system(), None
+
+        if isinstance(data, (FormalContextBackend, ImplicationalSystemBackend)):
+            return data.closure_system(), None
+
+        raise ValueError('Invalid data type')
