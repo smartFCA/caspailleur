@@ -2,6 +2,8 @@ from collections.abc import Iterator, Iterable, Callable
 from functools import partial
 from typing import Literal, Hashable, TypeVar, Any, Optional
 
+from iterators import TimeoutIterator
+
 from caspailleur.algorithms.cas_definitions import DEFINITIONS_REGISTRY
 from caspailleur.classes.implicational_system import ImplicationalSystem, ImplicationalSystemBackend
 from caspailleur.classes.closure_system import ClosureSystem
@@ -34,6 +36,7 @@ class CASetMiner:
     def mine(
             self,
             algorithm: str,
+            timebudget_seconds: int = None,
             cas: Literal[tuple(CAS_POSET)] = None,
             data: DataFormat = None,
     ) -> Iterator[Iterable[T]]:
@@ -44,17 +47,30 @@ class CASetMiner:
         assert algorithm in available_algos
 
         closys, back_front_mapping = self.parse_data(data) if data is not None else (self.closys, self.back_front_mapping)
-
         mine_func = MINER_ALGO_REGISTRY[algorithm.rstrip(self.PF_SUFFIX)]['function']
-        output = mine_func(closys.ground_set)
+
+        output = self.timed_iterator(mine_func, dict(ground_set=closys.ground_set), timebudget_seconds)
+
         if algorithm.endswith(self.PF_SUFFIX):
             definition_check = partial(DEFINITIONS_REGISTRY[cas]['function'], closure_func=closys.closure_func)
             output = filter(definition_check, output)
 
         if back_front_mapping is not None:
             output = map(back_front_mapping, output)
+
         return output
 
+    def timed_iterator(self, mining_func: Callable, mining_kwargs: dict, timebudget_seconds: int = None):
+        if timebudget_seconds is None:
+            return mining_func(**mining_kwargs)
+
+        def timed_miner():
+            sentinel = object()
+            for D in TimeoutIterator(mining_func(**mining_kwargs), timebudget_seconds):
+                if D == sentinel:
+                    raise TimeoutError()
+                yield D
+        return timed_miner()
 
     def algorithms(
             self,
