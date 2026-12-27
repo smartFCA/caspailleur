@@ -47,9 +47,15 @@ class CASetMiner:
         assert algorithm in available_algos
 
         closys, back_front_mapping = self.parse_data(data) if data is not None else (self.closys, self.back_front_mapping)
-        mine_func = MINER_ALGO_REGISTRY[algorithm.rstrip(self.PF_SUFFIX)]['function']
+        algo_entry = MINER_ALGO_REGISTRY[algorithm.rstrip(self.PF_SUFFIX)]
 
-        output = self.timed_iterator(mine_func, dict(ground_set=closys.ground_set), timebudget_seconds)
+        mine_func = algo_entry['function']
+
+        mining_kwargs = {}
+        for k in algo_entry['parameters']:
+            try: mining_kwargs[k] = closys.__getattribute__(k.rstrip('_func'))
+            except AttributeError: pass
+        output = self.timed_iterator(mine_func, mining_kwargs, timebudget_seconds)
 
         if algorithm.endswith(self.PF_SUFFIX):
             definition_check = partial(DEFINITIONS_REGISTRY[cas]['function'], closure_func=closys.closure_func)

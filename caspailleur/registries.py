@@ -1,3 +1,4 @@
+import inspect
 from collections.abc import Hashable, Callable, Iterable, Iterator
 from typing import TypeVar, Protocol, Literal
 
@@ -28,10 +29,24 @@ def register_miner_algorithm(
 ):
     def decorator(func):
         #assert key not in CLOSURE_ITERATOR_REGISTRY
-        MINER_ALGO_REGISTRY[name] = {'function': func, 'output': output}
+        entry_data = {'function': func, 'output': output}
         for k, v in [('direction', direction), ('traversal_type', traversal_type)]:
-            MINER_ALGO_REGISTRY[name][k] = v if v is not None else '<UNSPECIFIED>'
-        MINER_ALGO_REGISTRY[name]['convex_traversal'] = traversal_type in {'width', 'lectic', 'reverse_lectic'}
+            entry_data[k] = v if v is not None else '<UNSPECIFIED>'
+        entry_data['convex_traversal'] = traversal_type in {'width', 'lectic', 'reverse_lectic'}
+
+        signature = inspect.signature(func)
+        entry_data['parameters'] = set(signature.parameters)
+        entry_data['return_annotation'] = str(signature.return_annotation)
+
+        if name in MINER_ALGO_REGISTRY:
+            new_entry = entry_data.copy()
+            new_entry['function'] = inspect.getsource(entry_data['function'])
+            old_entry = MINER_ALGO_REGISTRY[name]
+            old_entry['function'] = inspect.getsource(old_entry['function'])
+            diff = {k for k in set(new_entry)|set(old_entry) if new_entry.get(k)!=old_entry.get(k)}
+            new_diff, old_diff = {k: new_entry[k] for k in diff}, {k: old_entry[k] for k in diff}
+            assert not diff, f"Existing algo entry mentions {old_diff} that contradicts the new entry data: {new_diff}"
+        MINER_ALGO_REGISTRY[name] = entry_data
         return func
 
     return decorator
