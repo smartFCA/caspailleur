@@ -149,3 +149,38 @@ def Lindig(
             break
 
     return ((intent, lattice_data[intent]) for intent in traversal_order)
+
+
+@register_miner_algorithm(
+    name='NextClosure',
+    output='closure',
+    direction='descending',
+    traversal_type='lectic',
+)
+def NextClosure(
+        ground_set: Iterable[T], closure_func: Callable[[Iterable[T]], set[T]]
+) -> Iterable[tuple[frozenset[T], dict]]:
+    """Implementation inspired by the one from Odis package: https://docs.rs/odis/latest/src/odis/algorithms/next_closure.rs.html#60"""
+    # Preparation stage
+    ground_list = list(ground_set)
+    ground_len = len(ground_list)
+    attr_index_map = {m: idx for idx, m in enumerate(ground_list)}
+
+    def next_closure_func(closure_: frozenset[T]) -> Optional[frozenset[T]]:
+        closure_new = set(closure_)
+        for i in reversed(range(ground_len)):
+            m = ground_list[i]
+            if m in closure_:
+                closure_new.remove(m)
+                continue
+
+            next_closure = closure_func(closure_new | {m})
+            min_diff = min(map(attr_index_map.__getitem__, next_closure - closure_new))  # TODO: Can be optimised
+            if min_diff >= i: return frozenset(next_closure)
+        return None
+
+    # Main loop
+    intent = frozenset(closure_func([]))  # frozenset(ground_list)
+    while intent is not None:
+        yield intent, dict()
+        intent = next_closure_func(intent)
