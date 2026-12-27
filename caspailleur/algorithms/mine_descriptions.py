@@ -2,36 +2,10 @@
 from collections import deque
 from collections.abc import Hashable, Iterable, Iterator
 from typing import TypeVar, Protocol, Literal
-
+from caspailleur.registries import MINER_ALGO_REGISTRY, register_miner_algorithm
 #from caspailleur import CAS_POSET
 
 T = TypeVar('T', bound=Hashable)
-class MinerAlgoProtocol(Protocol):
-    def __call__(
-            self, elements: Iterable[T],
-            #closure_func: Callable[[Iterable[T]], set[T]],
-            /,
-            # antimonotone_constraint_func: Callable[[Iterable[T]], bool] = None,
-            **kwargs
-    ) -> Iterator[tuple[T,...]]:
-        ...
-
-MINER_ALGO_REGISTRY: dict[str, dict] = dict()
-
-def register_miner_algorithm(
-        name: str, output,#: Literal[tuple(CAS_POSET)],
-        direction: Literal['ascending', 'descending'] = None,
-        traversal_type: Literal['depth', 'width', 'lectic', 'reverse_lectic'] = None,
-):
-    def decorator(func):
-        #assert key not in CLOSURE_ITERATOR_REGISTRY
-        MINER_ALGO_REGISTRY[name] = {'function': func, 'output': output}
-        for k, v in [('direction', direction), ('traversal_type', traversal_type)]:
-            MINER_ALGO_REGISTRY[name][k] = v if v is not None else '<UNSPECIFIED>'
-        MINER_ALGO_REGISTRY[name]['convex_traversal'] = traversal_type in {'width', 'lectic', 'reverse_lectic'}
-        return func
-
-    return decorator
 
 @register_miner_algorithm(
     name='depth_traversal',
