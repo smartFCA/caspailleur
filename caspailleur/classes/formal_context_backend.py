@@ -49,6 +49,14 @@ class FormalContextBackend(ABC):
         from caspailleur.classes.closure_system import ClosureSystem
         return ClosureSystem.from_data(self, domain)
 
+    @property
+    def objects(self) -> set[int]:
+        return set(range(self.n_objects))
+
+    @property
+    def attributes(self) -> set[int]:
+        return set(range(self.n_attributes))
+
     #####################################################
     # Basic mathematical operations on a Formal Context #
     #####################################################

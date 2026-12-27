@@ -1,10 +1,12 @@
 from collections import deque
 from collections.abc import Iterable, Callable, Hashable
-from typing import TypeVar
+from typing import TypeVar, Optional
 
 from caspailleur.registries import MINER_ALGO_REGISTRY, register_miner_algorithm
 
 T = TypeVar('T', bound=Hashable)
+TObject = TypeVar('TObject', bound=Hashable)
+TAttribute = TypeVar('TAttribute', bound=Hashable)
 
 @register_miner_algorithm(
     name='CloseByOne',
@@ -16,7 +18,7 @@ def CbO(
         ground_set: Iterable[T],
         closure_func: Callable[[Iterable[T]], set[T]],
         canonicity_test_func: Callable[[tuple[T, ...]], bool] = None
-) -> Iterable[set[T]]:
+) -> Iterable[tuple[frozenset[T], dict]]:
     # Preparation stage
     ground_list = list(ground_set)
     attr_indices = {m: idx for idx, m in enumerate(ground_list)}
@@ -35,7 +37,7 @@ def CbO(
         description, last_added = stack.pop()
         if not canonicity_test_func(description): continue
         closure = closure_func(description)
-        yield closure
+        yield frozenset(closure), dict()
 
         nexts = ((i, ground_list[i]) for i in reversed(range(last_added+1, ground_len))
                  if ground_list[i] not in closure)
@@ -53,7 +55,7 @@ def CbOI(
         ground_set: Iterable[T],
         closure_func: Callable[[Iterable[T]], set[T]],
         binary_closure_func: Callable[[Iterable[T]], set[T]] = None,
-) -> Iterable[set[T]]:
+) -> Iterable[tuple[frozenset[T], dict]]:
     # Preparation stage
     ground_list = list(ground_set)
     attr_indices = {m: idx for idx, m in enumerate(ground_list)}
@@ -75,7 +77,7 @@ def CbOI(
         is_canonic = closure.isdisjoint(forbidden)
         if not is_canonic:
             continue
-        yield closure
+        yield frozenset(closure), dict()
 
         next_indices = set()
         stack_to_add = []
@@ -89,3 +91,61 @@ def CbOI(
             forbidden = forbidden | {ground_list[idx]}
 
         stack.extend(stack_to_add[::-1])
+
+
+@register_miner_algorithm(
+    name='Lindig',
+    output='closure',
+    direction='ascending',
+    traversal_type='depth',
+)
+def Lindig(
+        objects: Iterable[TObject],
+        attributes: Iterable[TAttribute],
+        extent_func: Callable[[Iterable[TAttribute]], set[TObject]],
+        intent_func: Callable[[Iterable[TObject]], set[TAttribute]]
+) -> Iterable[tuple[frozenset[T], dict]]:
+    # Preparation stage
+    objects_list, attributes_list = list(objects), list(attributes)
+    objects = set(objects_list)
+
+    def upper_neighbours_func(closure: frozenset[T]) -> Iterable[frozenset[T]]:
+        extent = extent_func(closure)
+        min_ = objects - extent
+        neighbours_ = set()
+        for g in objects - extent:
+            neigb_intent = intent_func(extent | {g})
+            neigb_extent = extent_func(neigb_intent)
+            added_extent = neigb_extent - extent - {g}
+            if added_extent.isdisjoint(min_):
+                neighbours_.add(frozenset(neigb_intent))
+            else:
+                min_.remove(g)
+        return neighbours_
+
+    def next_closure_func(intent_: frozenset[T]) -> Optional[frozenset[T]]:
+        total_order = sorted(lattice_data, reverse=True)  # TODO: This order seems to be similar to lexical order of Ganter. But I'm not sure
+        i = total_order.index(intent_)
+        if i == len(total_order) - 1:
+            return None
+        return total_order[i + 1]
+
+    # Main loop
+    intent = frozenset(attributes)
+    lattice_data = {intent: {'upper_neighbours': set(), 'lower_neighbours': set(), 'extent': extent_func(intent)}}  # TODO: Should be a search tree, not a dict
+
+    traversal_order = []
+    while True:
+        traversal_order.append(intent)
+        neighbours = upper_neighbours_func(intent)
+        for neighbour in neighbours:
+            if neighbour not in lattice_data:
+                lattice_data[neighbour] = {'upper_neighbours': set(), 'lower_neighbours': set(), 'extent': extent_func(neighbour)}
+            lattice_data[neighbour]['lower_neighbours'].add(intent)
+            lattice_data[intent]['upper_neighbours'].add(neighbour)
+
+        intent = next_closure_func(intent)
+        if intent is None:
+            break
+
+    return ((intent, lattice_data[intent]) for intent in traversal_order)

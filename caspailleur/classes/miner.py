@@ -29,7 +29,7 @@ class CASetMiner:
     PF_SUFFIX = '_POSTFILTER'
 
     def __init__(self, data: DataFormat = None, cas: Literal[tuple(CAS_POSET)] = None):
-        self.closys, self.back_front_mapping = self.parse_data(data) if data is not None else (None, None)
+        self._parsed_data = self.parse_data(data)
         assert cas is None or cas in DEFINITIONS_REGISTRY
         self.cas = cas
 
@@ -46,23 +46,23 @@ class CASetMiner:
         available_algos = self.algorithms(cas=cas, include_postfilter_algorithms=True)
         assert algorithm in available_algos
 
-        closys, back_front_mapping = self.parse_data(data) if data is not None else (self.closys, self.back_front_mapping)
         algo_entry = MINER_ALGO_REGISTRY[algorithm.rstrip(self.PF_SUFFIX)]
 
-        mine_func = algo_entry['function']
+        if data is not None:
+            mining_kwargs, closure_func, back_front_mapping = self.parse_data(data, algorithm)
+        else:
+            mining_kwargs, closure_func, back_front_mapping = self._parsed_data
+            mining_kwargs = {k: v for k, v in mining_kwargs.items() if k in algo_entry['parameters']}
 
-        mining_kwargs = {}
-        for k in algo_entry['parameters']:
-            try: mining_kwargs[k] = closys.__getattribute__(k.rstrip('_func'))
-            except AttributeError: pass
+        mine_func = MINER_ALGO_REGISTRY[algorithm.rstrip(self.PF_SUFFIX)]['function']
         output = self.timed_iterator(mine_func, mining_kwargs, timebudget_seconds)
 
         if algorithm.endswith(self.PF_SUFFIX):
-            definition_check = partial(DEFINITIONS_REGISTRY[cas]['function'], closure_func=closys.closure_func)
-            output = filter(definition_check, output)
+            definition_check = partial(DEFINITIONS_REGISTRY[cas]['function'], closure_func=closure_func)
+            output = ((description, metadata) for description, metadata in output if definition_check(description))
 
         if back_front_mapping is not None:
-            output = map(back_front_mapping, output)
+            output = ((frozenset(back_front_mapping(description)), metadata) for description, metadata in output)
 
         return output
 
@@ -97,17 +97,33 @@ class CASetMiner:
         return algos
 
     @staticmethod
-    def parse_data(data: DataFormat) -> tuple[ClosureSystem, Optional[Callable[[Any], Any]]]:
-        if isinstance(data, ClosureSystem):
-            return data, None
+    def parse_data(
+            data: DataFormat, algorithm: Literal[tuple(MINER_ALGO_REGISTRY)] = None
+    ) -> tuple[dict[str, Iterable | Callable], Callable, Callable[[Iterable[int]], Iterable[T]]]:
+        if algorithm is not None:
+            params = MINER_ALGO_REGISTRY[algorithm.rstrip('_func')]['parameters']
+        else:
+            params = set()
+            for vals in MINER_ALGO_REGISTRY.values():
+                params |= vals['parameters']
 
         if isinstance(data, (FormalContext, ImplicationalSystem)):
-            return data.backend.closure_system(), data._idxs2attrs
+            back2front_mapping = data._idxs2attrs
+            data = data.backend
+        else:
+            back2front_mapping = None
 
-        if isinstance(data, ConceptLattice):
-            return data.closure_system(), None
+        closys = data.closure_system() if not isinstance(data, ClosureSystem) else data
+        closure_func = closys.closure
 
-        if isinstance(data, (FormalContextBackend, ImplicationalSystemBackend)):
-            return data.closure_system(), None
+        mining_kwargs = {}
+        for k in params:
+            try: mining_kwargs[k] = data.__getattribute__(k.rstrip('_func'))
+            except AttributeError: pass
 
-        raise ValueError('Invalid data type')
+            if k in mining_kwargs: continue
+
+            try: mining_kwargs[k] = closys.__getattribute__(k.rstrip('_func'))
+            except AttributeError: pass
+
+        return mining_kwargs, closure_func, back2front_mapping
