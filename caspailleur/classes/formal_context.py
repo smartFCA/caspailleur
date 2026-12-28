@@ -8,8 +8,8 @@ from bitarray import bitarray
 
 from caspailleur import io
 from caspailleur.algorithms.base_functions import powerset
-from caspailleur.registries import CLOSURE_ITERATOR_REGISTRY
-from caspailleur.classes.formal_context_backend import FormalContextBackend, FORMAL_CONTEXT_BACKEND_REGISTRY
+from caspailleur.registries import CLOSURE_ITERATOR_REGISTRY, FORMAL_CONTEXT_BACKENDS
+from caspailleur.classes.formal_context_backend import FormalContextBackend
 from caspailleur import fca_repo
 
 TObject = TypeVar("TObject", bound=Hashable)
@@ -23,7 +23,7 @@ class FormalContext:
             objects: set[TObject] = None,
             attributes: set[TAttribute] = None,
             incidence: set[tuple[TObject, TAttribute]] = None,
-            backend: Union[type[FormalContextBackend], Literal[tuple(FORMAL_CONTEXT_BACKEND_REGISTRY)]] = 'Naive'
+            backend: Union[type(FormalContextBackend), FORMAL_CONTEXT_BACKENDS.typehint] = 'Naive'
     ):
         self.backend: FormalContextBackend = backend
 
@@ -72,7 +72,7 @@ class FormalContext:
 
     @backend.setter
     @overload
-    def backend(self, value: Literal[tuple(FORMAL_CONTEXT_BACKEND_REGISTRY)]) -> None: ...
+    def backend(self, value: FORMAL_CONTEXT_BACKENDS.typehint) -> None: ...
 
     @backend.setter
     def backend(self, value) -> None:
@@ -87,8 +87,8 @@ class FormalContext:
             new_backend = value.__class__(n_objs, n_attrs, existing_incidence) if existing_incidence else value
         elif isinstance(value, type) and issubclass(value, FormalContextBackend):
             new_backend = value(n_objs, n_attrs, existing_incidence)
-        elif isinstance(value, str) and value in FORMAL_CONTEXT_BACKEND_REGISTRY:
-            new_backend = FORMAL_CONTEXT_BACKEND_REGISTRY[value](n_objs, n_attrs, existing_incidence)
+        elif isinstance(value, str) and value in FORMAL_CONTEXT_BACKENDS:
+            new_backend = FORMAL_CONTEXT_BACKENDS.get_entry(value)(n_objs, n_attrs, existing_incidence)
         else:
             raise ValueError(f"FormalContext backend {value} is not supported.")
 

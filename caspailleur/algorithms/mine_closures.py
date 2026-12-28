@@ -2,14 +2,14 @@ from collections import deque
 from collections.abc import Iterable, Callable, Hashable
 from typing import TypeVar, Optional
 
-from caspailleur.registries import MINER_ALGO_REGISTRY, register_miner_algorithm
+from caspailleur.registries import CASMINER_ALGORITHMS
 
 T = TypeVar('T', bound=Hashable)
 TObject = TypeVar('TObject', bound=Hashable)
 TAttribute = TypeVar('TAttribute', bound=Hashable)
 
-@register_miner_algorithm(
-    name='CloseByOne',
+@CASMINER_ALGORITHMS.register(
+    entry_name='CloseByOne',
     output='closure',
     direction='descending',
     traversal_type='depth',
@@ -45,8 +45,8 @@ def CbO(
         stack.extend([(closure+(m,), i) for i, m in nexts])
 
 
-@register_miner_algorithm(
-    name='CloseByOne-Implications',
+@CASMINER_ALGORITHMS.register(
+    entry_name='CloseByOne-Implications',
     output='closure',
     direction='descending',
     traversal_type='depth',
@@ -93,8 +93,8 @@ def CbOI(
         stack.extend(stack_to_add[::-1])
 
 
-@register_miner_algorithm(
-    name='Lindig',
+@CASMINER_ALGORITHMS.register(
+    entry_name='Lindig',
     output='closure',
     direction='ascending',
     traversal_type='depth',
@@ -151,8 +151,8 @@ def Lindig(
     return ((intent, lattice_data[intent]) for intent in traversal_order)
 
 
-@register_miner_algorithm(
-    name='NextClosure',
+@CASMINER_ALGORITHMS.register(
+    entry_name='NextClosure',
     output='closure',
     direction='descending',
     traversal_type='lectic',

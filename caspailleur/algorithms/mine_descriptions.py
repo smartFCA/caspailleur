@@ -1,14 +1,11 @@
 """A collection of algorithms for mining (and/or enumerating) all descriptions (i.e. subsets of attributes)"""
 from collections import deque
-from collections.abc import Hashable, Iterable, Iterator
-from typing import TypeVar, Protocol, Literal
-from caspailleur.registries import MINER_ALGO_REGISTRY, register_miner_algorithm
-#from caspailleur import CAS_POSET
+from collections.abc import Iterable, Iterator
+from caspailleur.registries import CASMINER_ALGORITHMS, T
 
-T = TypeVar('T', bound=Hashable)
 
-@register_miner_algorithm(
-    name='depth_traversal',
+@CASMINER_ALGORITHMS.register(
+    entry_name='depth_traversal',
     output='description',
     direction='descending',
     traversal_type='depth'
@@ -23,8 +20,9 @@ def depth_traversal(ground_set: Iterable[T]) -> Iterator[tuple[frozenset[T], dic
         next_indices = reversed(range(last_added+1, n_elements))
         stack.extend([(description+(ground_set[i],), i) for i in next_indices])
 
-@register_miner_algorithm(
-    name='width_traversal',
+
+@CASMINER_ALGORITHMS.register(
+    entry_name='width_traversal',
     output='description',
     direction='descending',
     traversal_type='width'
@@ -40,8 +38,8 @@ def width_traversal(ground_set: Iterable[T]) -> Iterator[tuple[frozenset[T], dic
         queue.extend([ (description+(ground_set[i],), i) for i in next_indices])
 
 
-@register_miner_algorithm(
-    name='lectic_traversal',
+@CASMINER_ALGORITHMS.register(
+    entry_name='lectic_traversal',
     output='description',
     direction='descending',
     traversal_type='lectic'
@@ -57,8 +55,8 @@ def lectic_traversal(ground_set: Iterable[T]) -> Iterator[tuple[frozenset[T], di
         stack.extend([ (description+(ground_set[i],), i) for i in next_indices])
 
 
-@register_miner_algorithm(
-    name='reverse_lectic_traversal',
+@CASMINER_ALGORITHMS.register(
+    entry_name='reverse_lectic_traversal',
     output='description',
     direction='descending',
     traversal_type='reverse_lectic'

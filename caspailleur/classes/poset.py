@@ -10,9 +10,9 @@ from bitarray import bitarray
 from bitarray.util import zeros as bazeros
 
 from caspailleur.algorithms.base_functions import select_subsets_vertical_ba, select_supersets_vertical_ba
-from caspailleur.algorithms.layouts import LINE_LAYOUT_REGISTRY
 from caspailleur.classes.utils import filter_kwargs
-from caspailleur.classes.poset_backends import PosetBackend, POSET_BACKEND_REGISTRY
+from caspailleur.classes.poset_backends import PosetBackend
+from caspailleur.registries import LINE_LAYOUTS, POSET_BACKENDS
 
 TElement = TypeVar('TElement', bound=Hashable)
 
@@ -21,7 +21,7 @@ class Poset:
     def __init__(
             self,
             elements: set[TElement] = None, leq_order: set[tuple[TElement, TElement]] = None,
-            backend: Literal[tuple[POSET_BACKEND_REGISTRY]] = 'BitLeq'
+            backend: POSET_BACKENDS.typehint = 'BitLeq'
     ):
         elements = elements if elements else set()
         leq_order = leq_order if leq_order else set()
@@ -44,8 +44,8 @@ class Poset:
             new_backend = value.__class__(existing_leq) if existing_leq else value
         elif isinstance(value, type) and issubclass(value, PosetBackend):
             new_backend = value(existing_leq)
-        elif isinstance(value, str) and value in POSET_BACKEND_REGISTRY:
-            new_backend = POSET_BACKEND_REGISTRY[value](existing_leq)
+        elif isinstance(value, str) and value in POSET_BACKENDS:
+            new_backend = POSET_BACKENDS.get_entry(value)(existing_leq)
         else:
             raise ValueError(f"Poset backend {value} is not supported.")
 
@@ -244,11 +244,11 @@ class Poset:
         return graph
 
     def line_layout(
-            self, layout_type: Literal[tuple(LINE_LAYOUT_REGISTRY)] = 'odis-sugiyama', smallest_on_top: bool = False,
+            self, layout_type: LINE_LAYOUTS.typehint = 'odis-sugiyama', smallest_on_top: bool = False,
             y_position: dict[TElement, float] = None
     ) -> dict[TElement, tuple[float, float]]:
-        assert layout_type in LINE_LAYOUT_REGISTRY, f'Unsupported layout type {layout_type}'
-        layout_func = LINE_LAYOUT_REGISTRY[layout_type]
+        assert layout_type in LINE_LAYOUTS, f'Unsupported layout type {layout_type}'
+        layout_func = LINE_LAYOUTS.get_entry(layout_type)
         kwargs_to_pass, defined_kwargs, supported_kwargs = filter_kwargs(self.line_layout, 2, locals(), set(), layout_func, 2)
 
         # Set up some default values
@@ -268,7 +268,7 @@ class Poset:
 
     def draw(
             self,
-            layout_type: Literal[tuple(LINE_LAYOUT_REGISTRY)] | Literal['auto'] = 'auto',
+            layout_type: LINE_LAYOUTS.typehint | Literal['auto'] = 'auto',
             ax: plt.Axes = None, figsize: tuple[int, int] = None,
             **draw_kwargs
     ) -> None:
@@ -288,14 +288,14 @@ class Poset:
         return self._measures
 
     def _init_measures(self):
-        from caspailleur.classes.poset_measures import POSET_MEASURE_REGISTRY, PosetMeasureProtocol
+        from caspailleur.registries import POSET_MEASURES
+        # TODO: Figure out if the code needs updating
         class MeasuresRegistry:
             def __init__(registry_self):
                 super().__init__()
-                for func_name, func in POSET_MEASURE_REGISTRY.items():
+                for func_name, func in POSET_MEASURES.items():
                     partial_func = partial(func, poset=self)
                     setattr(registry_self, func_name, partial_func)
-
 
         self._measures = MeasuresRegistry()
 

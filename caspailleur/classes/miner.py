@@ -7,7 +7,7 @@ from iterators import TimeoutIterator
 from caspailleur.algorithms.cas_definitions import DEFINITIONS_REGISTRY
 from caspailleur.classes.implicational_system import ImplicationalSystem, ImplicationalSystemBackend
 from caspailleur.classes.closure_system import ClosureSystem
-from caspailleur.algorithms.mine_descriptions import MINER_ALGO_REGISTRY
+from caspailleur.registries import CASMINER_ALGORITHMS, Registry
 from caspailleur.classes.poset import Poset
 from caspailleur.classes.formal_context import FormalContext, FormalContextBackend
 from caspailleur.classes.concept_lattice import ConceptLattice
@@ -46,15 +46,15 @@ class CASetMiner:
         available_algos = self.algorithms(cas=cas, include_postfilter_algorithms=True)
         assert algorithm in available_algos
 
-        algo_entry = MINER_ALGO_REGISTRY[algorithm.rstrip(self.PF_SUFFIX)]
+        algo_data = CASMINER_ALGORITHMS[algorithm.rstrip(self.PF_SUFFIX)]
 
         if data is not None:
             mining_kwargs, closure_func, back_front_mapping = self.parse_data(data, algorithm)
         else:
             mining_kwargs, closure_func, back_front_mapping = self._parsed_data
-            mining_kwargs = {k: v for k, v in mining_kwargs.items() if k in algo_entry['parameters']}
+            mining_kwargs = {k: v for k, v in mining_kwargs.items() if k in algo_data['parameters']}
 
-        mine_func = MINER_ALGO_REGISTRY[algorithm.rstrip(self.PF_SUFFIX)]['function']
+        mine_func = algo_data['entry']
         output = self.timed_iterator(mine_func, mining_kwargs, timebudget_seconds)
 
         if algorithm.endswith(self.PF_SUFFIX):
@@ -82,29 +82,32 @@ class CASetMiner:
             self,
             cas: Literal[tuple(CAS_POSET)] = None,
             include_postfilter_algorithms: bool = False
-    ) -> dict[str, dict]:
+    ) -> Registry:
         cas = cas if cas is not None else self.cas
         algos = {
-            algname: algdata for algname, algdata in MINER_ALGO_REGISTRY.items()
+            algname: algdata for algname, algdata in CASMINER_ALGORITHMS.items()
             if algdata['output'] == cas
         }
         if include_postfilter_algorithms:
             sub_cas = CAS_POSET.predecessors(cas, reflexive_output=False)
             algos |= {
-                algname+self.PF_SUFFIX: algdata for algname, algdata in MINER_ALGO_REGISTRY.items()
+                algname+self.PF_SUFFIX: algdata for algname, algdata in CASMINER_ALGORITHMS.items()
                 if algdata['output'] in sub_cas
             }
-        return algos
+
+        registry = Registry()
+        for k, v in algos.items(): registry[k] = v
+        return registry
 
     @staticmethod
     def parse_data(
-            data: DataFormat, algorithm: Literal[tuple(MINER_ALGO_REGISTRY)] = None
+            data: DataFormat, algorithm: CASMINER_ALGORITHMS.typehint = None
     ) -> tuple[dict[str, Iterable | Callable], Callable, Callable[[Iterable[int]], Iterable[T]]]:
         if algorithm is not None:
-            params = MINER_ALGO_REGISTRY[algorithm.rstrip('_func')]['parameters']
+            params = CASMINER_ALGORITHMS[algorithm.rstrip('_func')]['parameters']
         else:
             params = set()
-            for vals in MINER_ALGO_REGISTRY.values():
+            for vals in CASMINER_ALGORITHMS.values():
                 params |= vals['parameters']
 
         if isinstance(data, (FormalContext, ImplicationalSystem)):

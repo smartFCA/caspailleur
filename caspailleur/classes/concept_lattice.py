@@ -6,7 +6,7 @@ from matplotlib import pyplot as plt
 from caspailleur.classes.poset import Poset
 from caspailleur.classes.formal_context import FormalContext
 from caspailleur.classes.implicational_system import ImplicationalSystem
-from caspailleur.registries import CLOSURE_ITERATOR_REGISTRY, LINE_LAYOUT_REGISTRY
+from caspailleur.registries import CLOSURE_ITERATOR_REGISTRY, LINE_LAYOUTS
 
 from tqdm.notebook import tqdm
 
@@ -126,7 +126,7 @@ class ConceptLattice(Poset):
     def reduced_label(self, concept: Concept) -> str:
         return '\n'.join(map(str, self.reduced_intent(concept)))+'\n\n'+'\n'.join(map(str, self.reduced_extent(concept)))
 
-    def draw(self, layout_type: Literal[tuple(LINE_LAYOUT_REGISTRY)] = 'odis-sugiyama', ax: plt.Axes = None, **draw_kwargs) -> None:
+    def draw(self, layout_type: LINE_LAYOUTS.typehint = 'odis-sugiyama', ax: plt.Axes = None, **draw_kwargs) -> None:
         if 'labels' not in draw_kwargs:
             draw_kwargs['labels'] = {concept: self.reduced_label(concept) for concept in self}
         super().draw(ax=ax, layout_type=layout_type, **draw_kwargs)

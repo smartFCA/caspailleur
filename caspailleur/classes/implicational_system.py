@@ -9,14 +9,14 @@ from tqdm.auto import tqdm
 from caspailleur.algorithms.implication_bases import iter_proper_premises_for_closure
 from caspailleur.classes.formal_context import TAttribute, FormalContext
 from caspailleur.classes.implicational_backends import ImplicationalSystemBackend
-from caspailleur.registries import IMPLICATIONAL_BACKEND_REGISTRY, CLOSURE_ITERATOR_REGISTRY
+from caspailleur.registries import IMPLICATIONAL_BACKENDS, CLOSURE_ITERATOR_REGISTRY
 
 
 class ImplicationalSystem:
     def __init__(
             self,
             implications: dict[frozenset[TAttribute], set[TAttribute]] = None,
-            backend_class: Union[type[ImplicationalSystemBackend], Literal[tuple(IMPLICATIONAL_BACKEND_REGISTRY)]] = 'Naive',
+            backend_class: Union[type[ImplicationalSystemBackend], IMPLICATIONAL_BACKENDS.typehint] = 'Naive',
             attributes_list: list[TAttribute] = None
     ):
         implications = implications if implications is not None else dict()
@@ -130,7 +130,7 @@ class ImplicationalSystem:
 
     @backend.setter
     @overload
-    def backend(self, value: Literal[tuple(IMPLICATIONAL_BACKEND_REGISTRY)]) -> None: ...
+    def backend(self, value: IMPLICATIONAL_BACKENDS.typehint) -> None: ...
 
     @backend.setter
     def backend(self, value) -> None:
@@ -140,8 +140,9 @@ class ImplicationalSystem:
             new_backend = value.__class__(existing_implications) if existing_implications else value
         elif isinstance(value, type) and issubclass(value, ImplicationalSystemBackend):
             new_backend = value(existing_implications)
-        elif isinstance(value, str) and value in IMPLICATIONAL_BACKEND_REGISTRY:
-            new_backend = IMPLICATIONAL_BACKEND_REGISTRY[value](existing_implications)
+        elif isinstance(value, str) and value in IMPLICATIONAL_BACKENDS:
+            new_backend = IMPLICATIONAL_BACKENDS.get_entry(value)(existing_implications)
+            pass
         else:
             raise ValueError(f"Implicational system backend {value} is not supported.")
 

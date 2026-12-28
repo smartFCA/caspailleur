@@ -2,15 +2,7 @@ from abc import ABC, abstractmethod
 from collections.abc import Iterable, Iterator
 from typing import Self, Literal
 
-FORMAL_CONTEXT_BACKEND_REGISTRY: dict[str, type['FormalContextBackend']] = dict()
-
-def register_formal_context_backend(key: str):
-    def decorator(cls):
-        assert key not in FORMAL_CONTEXT_BACKEND_REGISTRY, f"FormalContext backend with {key=} is already registered"
-        FORMAL_CONTEXT_BACKEND_REGISTRY[key] = cls
-        return cls
-    return decorator
-
+from caspailleur.registries import FORMAL_CONTEXT_BACKENDS
 
 class FormalContextBackend(ABC):
     def __init__(self, n_objects, n_attributes, incidence: Iterator[tuple[int, int]]):
@@ -107,7 +99,7 @@ class FormalContextBackend(ABC):
         raise NotImplementedError
 
 
-@register_formal_context_backend('Naive')
+@FORMAL_CONTEXT_BACKENDS.register('Naive')
 class NaiveContextBackend(FormalContextBackend):
     def __init__(self, n_objects: int, n_attributes: int, incidence: Iterator[tuple[int, int]]):
         self._n_objects, self._n_attributes, self._incidence = 0, 0, set()
