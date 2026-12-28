@@ -1,17 +1,8 @@
 from abc import ABC, abstractmethod
 from collections.abc import Iterable, Iterator
-from typing import Self
+from typing import Self, Literal
 
-
-FORMAL_CONTEXT_BACKEND_REGISTRY: dict[str, type['FormalContextBackend']] = dict()
-
-def register_formal_context_backend(key: str):
-    def decorator(cls):
-        assert key not in FORMAL_CONTEXT_BACKEND_REGISTRY, f"FormalContext backend with {key=} is already registered"
-        FORMAL_CONTEXT_BACKEND_REGISTRY[key] = cls
-        return cls
-    return decorator
-
+from caspailleur.registries import FORMAL_CONTEXT_BACKENDS
 
 class FormalContextBackend(ABC):
     def __init__(self, n_objects, n_attributes, incidence: Iterator[tuple[int, int]]):
@@ -45,6 +36,31 @@ class FormalContextBackend(ABC):
     @abstractmethod
     def incidence(self, value: Iterator[tuple[int, int]]):
         pass
+
+    def closure_system(self, domain: Literal['attributes', 'objects'] = 'attributes') -> 'ClosureSystem':
+        from caspailleur.classes.closure_system import ClosureSystem
+        return ClosureSystem.from_data(self, domain)
+
+    @property
+    def objects(self) -> set[int]:
+        return set(range(self.n_objects))
+
+    @property
+    def attributes(self) -> set[int]:
+        return set(range(self.n_attributes))
+
+    @property
+    def itemsets(self) -> list[set[int]]:
+        return [self.intent([i]) for i in range(self.n_objects)]
+
+    @property
+    def named_itemsets(self) -> dict[int, set[int]]:
+        return {i: self.intent([i]) for i in range(self.n_objects)}
+
+    @property
+    def miners(self) -> dict[str, 'CASetMiner']:
+        from caspailleur.classes.miner import CASetMiner, CAS_POSET
+        return {cas: CASetMiner(data=self, cas=cas) for cas in CAS_POSET}
 
     #####################################################
     # Basic mathematical operations on a Formal Context #
@@ -96,7 +112,7 @@ class FormalContextBackend(ABC):
         raise NotImplementedError
 
 
-@register_formal_context_backend('Naive')
+@FORMAL_CONTEXT_BACKENDS.register('Naive')
 class NaiveContextBackend(FormalContextBackend):
     def __init__(self, n_objects: int, n_attributes: int, incidence: Iterator[tuple[int, int]]):
         self._n_objects, self._n_attributes, self._incidence = 0, 0, set()

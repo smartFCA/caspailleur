@@ -6,16 +6,7 @@ from typing import Self, Optional
 from bitarray import bitarray
 from bitarray.util import zeros as bazeros
 
-POSET_BACKEND_REGISTRY: dict[str, type['PosetBackend']] = dict()
-
-def register_poset_backend(key: str):
-    def decorator(cls):
-        POSET_BACKEND_REGISTRY[key] = cls
-        return cls
-
-    return decorator
-
-
+from caspailleur.registries import POSET_BACKENDS
 
 class PosetBackend(ABC):
     def __init__(self, leq_order: set[tuple[int, int]]) -> None:
@@ -168,7 +159,7 @@ class PosetBackend(ABC):
         return 0 <= item < self.n_elements
 
 
-@register_poset_backend('Naive')
+@POSET_BACKENDS.register('Naive')
 class NaivePosetBackend(PosetBackend):
     def __init__(self, leq_order: set[tuple[int, int]]) -> None:
         self._leq_order = leq_order
@@ -183,7 +174,7 @@ class NaivePosetBackend(PosetBackend):
         self._leq_order = set(map(tuple, value))
 
 
-@register_poset_backend('BitLeq')
+@POSET_BACKENDS.register('BitLeq')
 class BitLeqPosetBackend(PosetBackend):
     def __init__(self, leq_order: set[tuple[int, int]]) -> None:
         super().__init__(leq_order)

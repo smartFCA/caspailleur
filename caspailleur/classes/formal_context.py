@@ -8,8 +8,8 @@ from bitarray import bitarray
 
 from caspailleur import io
 from caspailleur.algorithms.base_functions import powerset
-from caspailleur.registries import CLOSURE_ITERATOR_REGISTRY
-from caspailleur.classes.formal_context_backend import FormalContextBackend, FORMAL_CONTEXT_BACKEND_REGISTRY
+from caspailleur.registries import CLOSURE_ITERATOR_REGISTRY, FORMAL_CONTEXT_BACKENDS
+from caspailleur.classes.formal_context_backend import FormalContextBackend
 from caspailleur import fca_repo
 
 TObject = TypeVar("TObject", bound=Hashable)
@@ -23,7 +23,7 @@ class FormalContext:
             objects: set[TObject] = None,
             attributes: set[TAttribute] = None,
             incidence: set[tuple[TObject, TAttribute]] = None,
-            backend: Union[type[FormalContextBackend], Literal[tuple(FORMAL_CONTEXT_BACKEND_REGISTRY)]] = 'Naive'
+            backend: Union[type(FormalContextBackend), FORMAL_CONTEXT_BACKENDS.typehint] = 'Naive'
     ):
         self.backend: FormalContextBackend = backend
 
@@ -59,6 +59,15 @@ class FormalContext:
         self.backend.incidence = {(self._object_index_map[g], self._attribute_index_map[m]) for g, m in value}
 
     @property
+    def itemsets(self) -> list[set[TAttribute]]:
+        return [self._idxs2attrs(itemset) for itemset in self.backend.itemsets]
+
+    @property
+    def named_itemsets(self) -> dict[TObject, set[TAttribute]]:
+        return {self._objects[g_idx]: self._idxs2attrs(itemset_idxs)
+                for g_idx, itemset_idxs in self.backend.named_itemsets.items()}
+
+    @property
     def backend(self) -> FormalContextBackend:
         return self._backend
 
@@ -72,7 +81,7 @@ class FormalContext:
 
     @backend.setter
     @overload
-    def backend(self, value: Literal[tuple(FORMAL_CONTEXT_BACKEND_REGISTRY)]) -> None: ...
+    def backend(self, value: FORMAL_CONTEXT_BACKENDS.typehint) -> None: ...
 
     @backend.setter
     def backend(self, value) -> None:
@@ -87,8 +96,8 @@ class FormalContext:
             new_backend = value.__class__(n_objs, n_attrs, existing_incidence) if existing_incidence else value
         elif isinstance(value, type) and issubclass(value, FormalContextBackend):
             new_backend = value(n_objs, n_attrs, existing_incidence)
-        elif isinstance(value, str) and value in FORMAL_CONTEXT_BACKEND_REGISTRY:
-            new_backend = FORMAL_CONTEXT_BACKEND_REGISTRY[value](n_objs, n_attrs, existing_incidence)
+        elif isinstance(value, str) and value in FORMAL_CONTEXT_BACKENDS:
+            new_backend = FORMAL_CONTEXT_BACKENDS.get_entry(value)(n_objs, n_attrs, existing_incidence)
         else:
             raise ValueError(f"FormalContext backend {value} is not supported.")
 
@@ -156,6 +165,10 @@ class FormalContext:
         if domain == 'objects':
             return ImplicationalSystem.from_context(self.T, min_support=0, use_tqdm=use_tqdm)
         raise ValueError(f"Domain {domain} is not supported. Possible domains: 'attributes', 'objects'.")
+
+    def closure_system(self, domain: Literal['attributes', 'objects'] = 'attributes') -> 'ClosureSystem':
+        from caspailleur.classes.closure_system import ClosureSystem
+        return ClosureSystem.from_data(self, domain)
 
     ##########################
     # Input/output interface #
@@ -256,6 +269,11 @@ class FormalContext:
     ########################
     # Functions for mining #
     ########################
+    @property
+    def miners(self) -> dict[str, 'CASetMiner']:
+        from caspailleur.classes.miner import CASetMiner, CAS_POSET
+        return {cas: CASetMiner(data=self, cas=cas) for cas in CAS_POSET}
+
     def iterate_descriptions(self, attribute_order: list[TAttribute] = None) -> Iterator[set[TAttribute]]:
         attribute_order = list(self.attributes) if attribute_order is None else attribute_order
         return powerset(attribute_order)

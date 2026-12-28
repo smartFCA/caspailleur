@@ -4,22 +4,18 @@ from copy import deepcopy
 from numbers import Number
 from typing import Literal, Union, overload, Callable, Self, Optional
 
-from bitarray.util import subset as basubset
-
 from tqdm.auto import tqdm
 
 from caspailleur.algorithms.implication_bases import iter_proper_premises_for_closure
-from caspailleur.classes.formal_context import TAttribute, FormalContext
 from caspailleur.classes.implicational_backends import ImplicationalSystemBackend
-from caspailleur.registries import IMPLICATIONAL_BACKEND_REGISTRY, CLOSURE_ITERATOR_REGISTRY
-
+from caspailleur.registries import IMPLICATIONAL_BACKENDS, CLOSURE_ITERATOR_REGISTRY, T
 
 class ImplicationalSystem:
     def __init__(
             self,
-            implications: dict[frozenset[TAttribute], set[TAttribute]] = None,
-            backend_class: Union[type[ImplicationalSystemBackend], Literal[tuple(IMPLICATIONAL_BACKEND_REGISTRY)]] = 'Naive',
-            attributes_list: list[TAttribute] = None
+            implications: dict[frozenset[T], set[T]] = None,
+            backend_class: Union[type[ImplicationalSystemBackend], IMPLICATIONAL_BACKENDS.typehint] = 'Naive',
+            attributes_list: list[T] = None
     ):
         implications = implications if implications is not None else dict()
         self.backend = backend_class
@@ -33,18 +29,18 @@ class ImplicationalSystem:
             self.add(premise, conclusion)
 
     @property
-    def implications(self) -> dict[frozenset[TAttribute], set[TAttribute]]:
+    def implications(self) -> dict[frozenset[T], set[T]]:
         return {frozenset(self._idxs2attrs(premise)): set(self._idxs2attrs(conclusion))
                 for premise, conclusion in self.backend.implications.items()}
 
     @implications.setter
-    def implications(self, value: dict[frozenset[TAttribute], set[TAttribute]]) -> None:
+    def implications(self, value: dict[frozenset[T], set[T]]) -> None:
         self.clear()
         for premise, conclusion in value.items():
             self.add(premise, conclusion)
 
     @property
-    def unit_implications(self) -> list[tuple[frozenset[TAttribute], TAttribute]]:
+    def unit_implications(self) -> list[tuple[frozenset[T], T]]:
         unit_implications = []
         for premise_idxs, unit_conclusion_idx in self.backend.unit_implications:
             premise = frozenset(self._idxs2attrs(premise_idxs))
@@ -62,7 +58,7 @@ class ImplicationalSystem:
 
     @classmethod
     def from_context(
-            cls, context: FormalContext,
+            cls, context: 'FormalContext',
             domain: Literal['attributes', 'objects'] = 'attributes',
             min_support: Union[int, float] = 0,
             use_tqdm: bool = False,
@@ -111,6 +107,9 @@ class ImplicationalSystem:
         implications = {ppremise: conclusion - ppremise for ppremise, conclusion in impls_iterator}
         return cls(implications, attributes_list=elements)
 
+    def closure_system(self) -> 'ClosureSystem':
+        from caspailleur.classes.closure_system import ClosureSystem
+        return ClosureSystem.from_data(self)
 
     ########################
     # Backend manipulation #
@@ -129,7 +128,7 @@ class ImplicationalSystem:
 
     @backend.setter
     @overload
-    def backend(self, value: Literal[tuple(IMPLICATIONAL_BACKEND_REGISTRY)]) -> None: ...
+    def backend(self, value: IMPLICATIONAL_BACKENDS.typehint) -> None: ...
 
     @backend.setter
     def backend(self, value) -> None:
@@ -139,14 +138,15 @@ class ImplicationalSystem:
             new_backend = value.__class__(existing_implications) if existing_implications else value
         elif isinstance(value, type) and issubclass(value, ImplicationalSystemBackend):
             new_backend = value(existing_implications)
-        elif isinstance(value, str) and value in IMPLICATIONAL_BACKEND_REGISTRY:
-            new_backend = IMPLICATIONAL_BACKEND_REGISTRY[value](existing_implications)
+        elif isinstance(value, str) and value in IMPLICATIONAL_BACKENDS:
+            new_backend = IMPLICATIONAL_BACKENDS.get_entry(value)(existing_implications)
+            pass
         else:
             raise ValueError(f"Implicational system backend {value} is not supported.")
 
         self._backend: ImplicationalSystemBackend = new_backend
 
-    def reorder_attributes(self, attributes_order: list[TAttribute]) -> None:
+    def reorder_attributes(self, attributes_order: list[T]) -> None:
         assert set(attributes_order) == set(self._attributes_order)
         implications = dict(self.implications)
 
@@ -156,23 +156,31 @@ class ImplicationalSystem:
         for premise, conclusion in implications.items():
             self.add(premise, conclusion)
 
-    def saturate(self, description: set[TAttribute], single_pass: bool = False) -> set[TAttribute]:
+    #####################
+    # Mining algorithms #
+    #####################
+    @property
+    def miners(self) -> dict[str, 'CASetMiner']:
+        from caspailleur.classes.miner import CASetMiner, CAS_POSET
+        return {cas: CASetMiner(data=self, cas=cas) for cas in CAS_POSET}
+
+    def saturate(self, description: set[T], single_pass: bool = False) -> set[T]:
         return self._idxs2attrs(self.backend.saturate(self._attrs2idxs(description), single_pass=single_pass))
 
-    def __call__(self, description: set[TAttribute]) -> set[TAttribute]:
+    def __call__(self, description: set[T]) -> set[T]:
         return self._idxs2attrs(self.backend(self._attrs2idxs(description)))
 
-    def __contains__(self, item: set[TAttribute]) -> bool:
+    def __contains__(self, item: set[T]) -> bool:
         return self.backend.__contains__(self._attrs2idxs(item))
 
-    def add(self, premise: Iterable[TAttribute], conclusion: Iterable[TAttribute]):
+    def add(self, premise: Iterable[T], conclusion: Iterable[T]):
         premise, conclusion = set(premise), set(conclusion)
         for attr in premise | conclusion:
             self._add_attribute(attr)
 
         return self.backend.add(self._attrs2idxs(premise), self._attrs2idxs(conclusion))
 
-    def remove(self, premise: Iterable[TAttribute], conclusion: Iterable[TAttribute]):
+    def remove(self, premise: Iterable[T], conclusion: Iterable[T]):
         premise, conclusion = set(premise), set(conclusion)
         for attr in premise | conclusion:
             self._add_attribute(attr)
@@ -185,7 +193,7 @@ class ImplicationalSystem:
         for attr in legacy_attributes:
             self._remove_attribute(attr)
 
-    def add_definition(self, premise: Iterable[TAttribute], conclusion: Iterable[TAttribute]):
+    def add_definition(self, premise: Iterable[T], conclusion: Iterable[T]):
         """Add two implications `premise` => `conclusion` and `conclusion` => `premise`"""
         self.add(premise, conclusion)
         self.add(conclusion, premise)
@@ -202,15 +210,20 @@ class ImplicationalSystem:
         return self.backend.size()
 
     @property
-    def base_set(self) -> set[TAttribute]:
+    def base_set(self) -> set[T]:
         return set(self._attributes_order)
+
+    @property
+    def base_poset(self) -> 'Poset[T]':
+        from caspailleur import Poset
+        return Poset(self.base_set, {(b,a) for a in self.base_set for b in self.saturate([a])})
 
     def iterate_closures(
             self,
             algorithm: Literal[tuple(CLOSURE_ITERATOR_REGISTRY)] = 'CbO-FW',
-            antimonotone_constraint_func: Callable[[Iterable[TAttribute]], bool] = None,
+            antimonotone_constraint_func: Callable[[Iterable[T]], bool] = None,
             single_saturation_pass: bool = False,
-    ) -> Iterable[set[TAttribute]]:
+    ) -> Iterable[set[T]]:
         if antimonotone_constraint_func is not None:
             indexed_antimonotone_constraint_func = lambda idxs: antimonotone_constraint_func(self._idxs2attrs(idxs))
         else:
@@ -222,18 +235,18 @@ class ImplicationalSystem:
             self,
             use_tqdm: bool = False,
             iteration_algorithm: Literal[tuple(CLOSURE_ITERATOR_REGISTRY)] = 'CbO-FW',
-            antimonotone_constraint_func: Callable[[Iterable[TAttribute]], bool] = None,
+            antimonotone_constraint_func: Callable[[Iterable[T]], bool] = None,
             single_saturation_pass: bool = False,
     ) -> int:
         return self.backend.count_closures(use_tqdm, iteration_algorithm, antimonotone_constraint_func=antimonotone_constraint_func, single_saturation_pass=single_saturation_pass)
 
-    def _idxs2attrs(self, indices: Iterable[int]) -> set[TAttribute]:
+    def _idxs2attrs(self, indices: Iterable[int]) -> set[T]:
         return {self._attributes_order[idx] for idx in indices}
 
-    def _attrs2idxs(self, attributes: Iterable[TAttribute]) -> set[int]:
+    def _attrs2idxs(self, attributes: Iterable[T]) -> set[int]:
         return {self._attribute_index_map[attr] for attr in attributes}
 
-    def _add_attribute(self, attr: TAttribute) -> None:
+    def _add_attribute(self, attr: T) -> None:
         if attr in self._attribute_index_map:
             return
 
@@ -242,7 +255,7 @@ class ImplicationalSystem:
         self._attribute_index_map[attr] = idx
         self.backend.add_attribute()
 
-    def _remove_attribute(self, attr: TAttribute) -> None:
+    def _remove_attribute(self, attr: T) -> None:
         if attr not in self._attribute_index_map:
             return
 
@@ -260,10 +273,10 @@ class ImplicationalSystem:
     def __or__(self, other: Self) -> Self:
         return self.union(other)
 
-    def minimal_generators(self, closure: set[TAttribute]) -> list[set[TAttribute]]:
+    def minimal_generators(self, closure: set[T]) -> list[set[T]]:
         return [self._idxs2attrs(mingen) for mingen in self.backend.minimal_generators(self._attrs2idxs(closure))]
 
-    def minimal_generator(self, closure: set[TAttribute]) -> Optional[set[TAttribute]]:
+    def minimal_generator(self, closure: set[T]) -> Optional[set[T]]:
         mingen = None
         for mingen_idxs in self.backend.minimal_generators(self._attrs2idxs(closure)):
             if mingen is None:
@@ -272,10 +285,10 @@ class ImplicationalSystem:
                 return None
         return mingen
 
-    def shortest_generators(self, closure: set[TAttribute]) -> Iterable[set[TAttribute]]:
+    def shortest_generators(self, closure: set[T]) -> Iterable[set[T]]:
         return [self._idxs2attrs(shortgen) for shortgen in self.backend.shortest_generators(self._attrs2idxs(closure))]
 
-    def shortest_generator(self, closure: set[TAttribute]) -> Optional[set[TAttribute]]:
+    def shortest_generator(self, closure: set[T]) -> Optional[set[T]]:
         shortgen = None
         for shortgen_idxs in self.backend.shortest_generators(self._attrs2idxs(closure)):
             if shortgen is None:
@@ -284,10 +297,10 @@ class ImplicationalSystem:
                 return None
         return shortgen
 
-    def canonical_generators(self, closure: set[TAttribute]) -> Iterable[set[TAttribute]]:
+    def canonical_generators(self, closure: set[T]) -> Iterable[set[T]]:
         return [self._idxs2attrs(dgen) for dgen in self.backend.canonical_generators(self._attrs2idxs(closure))]
 
-    def canonical_generator(self, closure: set[TAttribute]) -> Optional[set[TAttribute]]:
+    def canonical_generator(self, closure: set[T]) -> Optional[set[T]]:
         canonical_generator = None
         for gen_idxs in self.backend.canonical_generators(self._attrs2idxs(closure)):
             if canonical_generator is None:
@@ -299,7 +312,7 @@ class ImplicationalSystem:
     def shortest_canonical_generators(self, closure: set[int]) -> Iterable[set[int]]:
         return [self._idxs2attrs(dgen) for dgen in self.backend.shortest_canonical_generators(self._attrs2idxs(closure))]
 
-    def shortest_canonical_generator(self, closure: set[TAttribute]) -> Optional[set[TAttribute]]:
+    def shortest_canonical_generator(self, closure: set[T]) -> Optional[set[T]]:
         scgen = None
         for scgen_idxs in self.backend.shortest_canonical_generators(self._attrs2idxs(closure)):
             if scgen is None:
@@ -308,13 +321,13 @@ class ImplicationalSystem:
                 return None
         return scgen
 
-    def extremes(self, closure: set[TAttribute]) -> Iterable[TAttribute]:
+    def extremes(self, closure: set[T]) -> Iterable[T]:
         return {m for m in closure if self.saturate(closure-{m}) != closure}
 
-    def minmax_generators(self, closure: set[TAttribute]) -> Iterable[set[TAttribute]]:
+    def minmax_generators(self, closure: set[T]) -> Iterable[set[T]]:
         return [self._idxs2attrs(gen) for gen in self.backend.minmax_generators(self._attrs2idxs(closure))]
 
-    def minmax_generator(self, closure: set[TAttribute]) -> Optional[set[TAttribute]]:
+    def minmax_generator(self, closure: set[T]) -> Optional[set[T]]:
         mmgen = None
         for mmgen_idxs in self.backend.minmax_generators(self._attrs2idxs(closure)):
             if mmgen is None:
@@ -323,10 +336,10 @@ class ImplicationalSystem:
                 return None
         return mmgen
 
-    def shortmax_generators(self, closure: set[TAttribute]) -> Iterable[set[TAttribute]]:
+    def shortmax_generators(self, closure: set[T]) -> Iterable[set[T]]:
         return [self._idxs2attrs(gen) for gen in self.backend.shortmax_generators(self._attrs2idxs(closure))]
 
-    def shortmax_generator(self, closure: set[TAttribute]) -> Optional[set[TAttribute]]:
+    def shortmax_generator(self, closure: set[T]) -> Optional[set[T]]:
         smgen = None
         for smgen_idxs in self.backend.shortmax_generators(self._attrs2idxs(closure)):
             if smgen is None:
@@ -335,10 +348,10 @@ class ImplicationalSystem:
                 return None
         return smgen
 
-    def concise_generators(self, closure: set[TAttribute]) -> Iterable[set[TAttribute]]:
+    def concise_generators(self, closure: set[T]) -> Iterable[set[T]]:
         return self.shortmax_generators(closure)
 
-    def concise_generator(self, closure: set[TAttribute]) -> Optional[set[TAttribute]]:
+    def concise_generator(self, closure: set[T]) -> Optional[set[T]]:
         return self.shortmax_generator(closure)
 
     def change_basis(
@@ -438,7 +451,7 @@ class ImplicationalSystem:
         "I.e. remove all implications of the form: P => Q"
         return ImplicationalSystem({p: q-p for p, q in self.implications.items()}, attributes_list=list(self._attributes_order))
 
-    def concise_generator_fix(self, closure: set[TAttribute]) -> frozenset[TAttribute]:
+    def concise_generator_fix(self, closure: set[T]) -> frozenset[T]:
         attr_closures = {m: self.saturate([m]) for m in closure}
         warnings.warn('Dont use this in production')
 
@@ -451,7 +464,7 @@ class ImplicationalSystem:
         return frozenset(extremes)
 
 
-    def print_implications(self, attributes_order: list[str] = None, n_first: int = None, premise_priority: Callable[[set[TAttribute]], Number] = None):
+    def print_implications(self, attributes_order: list[str] = None, n_first: int = None, premise_priority: Callable[[set[T]], Number] = None):
         attributes_order = self._attributes_order if attributes_order is None else attributes_order
         n_first = len(self.implications) if n_first is None else n_first
 
@@ -464,7 +477,7 @@ class ImplicationalSystem:
     def __deepcopy__(self, memo):
         return ImplicationalSystem({p: q for p, q in self.implications.items()}, backend_class=self.backend.__class__, attributes_list=list(self._attributes_order))
 
-    def __iter__(self) -> Iterator[tuple[set[TAttribute], set[TAttribute]]]:
+    def __iter__(self) -> Iterator[tuple[set[T], set[T]]]:
         return ((set(p), set(q)) for p, q in self.implications.items())
 
 
@@ -475,7 +488,7 @@ class ImplicationalSystem:
             return False
         return True
 
-    def project(self, attributes: set[TAttribute]) -> Self:
+    def project(self, attributes: set[T]) -> Self:
         return ImplicationalSystem({
             p & attributes: q & attributes
             for p, q in self.saturate_conclusions().implications.items()

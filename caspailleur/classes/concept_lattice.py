@@ -6,7 +6,7 @@ from matplotlib import pyplot as plt
 from caspailleur.classes.poset import Poset
 from caspailleur.classes.formal_context import FormalContext
 from caspailleur.classes.implicational_system import ImplicationalSystem
-from caspailleur.registries import CLOSURE_ITERATOR_REGISTRY, LINE_LAYOUT_REGISTRY
+from caspailleur.registries import CLOSURE_ITERATOR_REGISTRY, LINE_LAYOUTS
 
 from tqdm.notebook import tqdm
 
@@ -33,6 +33,10 @@ class ConceptLattice(Poset):
 
     def implications(self, domain: Literal['objects', 'attributes'] = 'attributes', use_tqdm: bool = False) -> ImplicationalSystem:
         return ImplicationalSystem.from_concept_lattice(self, domain, use_tqdm=use_tqdm)
+
+    def closure_system(self, domain: Literal['attributes', 'objects'] = 'attributes') -> 'ClosureSystem':
+        from caspailleur.classes.closure_system import ClosureSystem
+        return ClosureSystem.from_data(self, domain)
 
     ###################
     # Other functions #
@@ -84,6 +88,14 @@ class ConceptLattice(Poset):
     def attributes(self) -> set[TAttribute]:
         return self.min().intent
 
+    @property
+    def itemsets(self) -> list[set[TAttribute]]:
+        return [self.intent({g}) for g in self.objects]
+
+    @property
+    def named_itemsets(self) -> dict[TObject, set[TAttribute]]:
+        return {g: self.intent({g}) for g in self.objects}
+
     def object_concept(self, object_: TObject) -> Concept:
         # TODO: optimise (a lot)
         return min([c for c in self if object_ in c.extent], key=lambda c: len(c.extent))
@@ -122,7 +134,12 @@ class ConceptLattice(Poset):
     def reduced_label(self, concept: Concept) -> str:
         return '\n'.join(map(str, self.reduced_intent(concept)))+'\n\n'+'\n'.join(map(str, self.reduced_extent(concept)))
 
-    def draw(self, layout_type: Literal[tuple(LINE_LAYOUT_REGISTRY)] = 'odis-sugiyama', ax: plt.Axes = None, **draw_kwargs) -> None:
+    def draw(self, layout_type: LINE_LAYOUTS.typehint = 'odis-sugiyama', ax: plt.Axes = None, **draw_kwargs) -> None:
         if 'labels' not in draw_kwargs:
             draw_kwargs['labels'] = {concept: self.reduced_label(concept) for concept in self}
         super().draw(ax=ax, layout_type=layout_type, **draw_kwargs)
+
+    @property
+    def miners(self) -> dict[str, 'CASetMiner']:
+        from caspailleur.classes.miner import CASetMiner, CAS_POSET
+        return {cas: CASetMiner(data=self, cas=cas) for cas in CAS_POSET}

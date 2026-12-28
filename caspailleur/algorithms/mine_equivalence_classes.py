@@ -10,49 +10,10 @@ from caspailleur.io import isets2bas, bas2isets, to_absolute_number
 from caspailleur.indices import delta_stability_by_extents
 from caspailleur.algorithms.base_functions import extension
 
-from skmine.itemsets import LCM
 from bitarray import bitarray, frozenbitarray as fbarray
 from bitarray.util import zeros as bazeros, subset as basubset, count_and
 from collections import deque
 from tqdm.auto import tqdm
-
-
-def list_intents_via_LCM(itemsets: list[fbarray], min_supp: Union[int, float] = 0, n_jobs: int = 1) -> list[fbarray]:
-    """Get the list of intents by running LCM algorithm from scikit-mine
-
-    Parameters
-    ----------
-    itemsets:
-        The list of itemsets representing the dataset
-    min_supp:
-        Minimal support for the intent
-    n_jobs:
-        Number of jobs for LCM algorithm
-
-    Returns
-    -------
-    intents:
-        THe found intents
-
-    """
-    min_supp = int(min_supp * len(itemsets) if isinstance(min_supp, float) else min_supp)
-    n_attrs = len(itemsets[0])
-
-    lcm = LCM(min_supp=max(min_supp, 1), n_jobs=n_jobs)
-    intents = lcm.fit_transform(list(bas2isets(itemsets)))['itemset']
-    intents = list(isets2bas(intents, n_attrs))
-    intents = topological_sorting(intents)[0]
-
-    biggest_intent_support = sum(itemset.all() for itemset in itemsets)
-    if biggest_intent_support >= min_supp:
-        if not intents[-1].all():
-            intents.append(fbarray(~bazeros(n_attrs)))
-
-    smallest_intent = reduce(bitarray.__and__, itemsets, ~bazeros(n_attrs))
-    if intents[0] != smallest_intent:
-        intents.insert(0, fbarray(smallest_intent))
-    return intents
-
 
 def list_intents_via_Lindig(itemsets: list[bitarray], attr_extents: list[bitarray]) -> list[bitarray]:
     """Get the list of intents of itemsets grouped by equivalent classes running Lindig algorithm

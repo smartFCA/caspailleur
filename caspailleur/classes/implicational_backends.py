@@ -10,26 +10,13 @@ from tqdm.auto import tqdm
 from bitarray import bitarray
 from bitarray.util import zeros as bazeros, ones as baones, subset as basubset
 
-from caspailleur.registries import CLOSURE_ITERATOR_REGISTRY
+from caspailleur.registries import CLOSURE_ITERATOR_REGISTRY, IMPLICATIONAL_BACKENDS
 from caspailleur.algorithms.base_functions import select_subsets_vertical_ba
 from caspailleur.algorithms.implication_bases import (
     saturate_vertical_ba,
     saturate_binary_ba
 )
 from caspailleur.classes.utils import filter_kwargs
-
-
-
-IMPLICATIONAL_BACKEND_REGISTRY: dict[str, type['ImplicationalSystemBackend']] = dict()
-
-def register_implicational_backend(key: str):
-    def decorator(cls):
-        #assert key not in IMPLICATIONAL_BACKEND_REGISTRY
-        IMPLICATIONAL_BACKEND_REGISTRY[key] = cls
-        return cls
-
-    return decorator
-
 
 
 class ImplicationalSystemBackend(ABC):
@@ -70,6 +57,10 @@ class ImplicationalSystemBackend(ABC):
             saturated = saturated | self.saturate([attribute], single_pass)
         return saturated
 
+    def closure_system(self) -> 'ClosureSystem':
+        from caspailleur.classes.closure_system import ClosureSystem
+        return ClosureSystem.from_data(self)
+
     @abstractmethod
     def add(self, premise: Iterable[int], conclusion: Iterable[int]):
         pass
@@ -106,6 +97,11 @@ class ImplicationalSystemBackend(ABC):
     def base_set_len(self) -> int:
         return self._n_attributes
         return max(max(premise | conclusion, default=0) for premise, conclusion in self.implications.items()) + 1
+
+    @property
+    def miners(self) -> dict[str, 'CASetMiner']:
+        from caspailleur.classes.miner import CASetMiner, CAS_POSET
+        return {cas: CASetMiner(data=self, cas=cas) for cas in CAS_POSET}
 
     def iterate_closures(
             self,
@@ -239,7 +235,7 @@ class ImplicationalSystemBackend(ABC):
         return (shortgen for shortgen in shortgens)
 
 
-@register_implicational_backend('Naive')
+@IMPLICATIONAL_BACKENDS.register('Naive')
 class NaiveImplicationalSystemBackend(ImplicationalSystemBackend):
     def __init__(self, implications: dict[frozenset[int], set[int]]):
         self._implications: dict[frozenset[int], set[int]] = dict()
@@ -292,7 +288,7 @@ class NaiveImplicationalSystemBackend(ImplicationalSystemBackend):
 
 
 
-@register_implicational_backend('VerticalWild')
+@IMPLICATIONAL_BACKENDS.register('VerticalWild')
 class VerticalWildImplicationalSystemBackend(ImplicationalSystemBackend):
     def __init__(self, implications: dict[frozenset[int], set[int]]):
         self._vertical_premises: list[bitarray] = []  # for binary matrix Attribute X Premises-containing-it
@@ -391,7 +387,7 @@ class VerticalWildImplicationalSystemBackend(ImplicationalSystemBackend):
         return ba.search(True)
 
 
-@register_implicational_backend('BitBinary')
+@IMPLICATIONAL_BACKENDS.register('BitBinary')
 class BitBinaryImplicationalSystemBackend(ImplicationalSystemBackend):
     def __init__(self, implications: dict[frozenset[int], set[int]]):
         self._conclusions_per_attribute: list[bitarray] = list()

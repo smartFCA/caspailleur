@@ -2,7 +2,7 @@ import math
 from typing import Protocol
 
 from caspailleur.classes.poset import Poset, TElement
-
+from caspailleur.registries import POSET_MEASURES
 
 
 class PosetMeasureProtocol(Protocol):
@@ -12,18 +12,8 @@ class PosetMeasureProtocol(Protocol):
     ):
         ...
 
-POSET_MEASURE_REGISTRY: dict[str, PosetMeasureProtocol] = dict()
 
-def register_poset_measure(key: str):
-    def decorator(func):
-        #assert key not in LINE_LAYOUT_REGISTRY
-        POSET_MEASURE_REGISTRY[key] = func
-        return func
-
-    return decorator
-
-
-@register_poset_measure('is_boolean_lattice')
+@POSET_MEASURES.register('is_boolean_lattice')
 def is_boolean_lattice(poset: Poset) -> bool:
     n_atoms = math.log2(len(poset))
     if n_atoms != int(n_atoms):
@@ -52,14 +42,14 @@ def is_boolean_lattice(poset: Poset) -> bool:
     return len(isomorphism) == len(poset)
 
 
-@register_poset_measure('is_distributive_triplet')
+@POSET_MEASURES.register('is_distributive_triplet')
 def is_distributive_triplet(a: TElement, b: TElement, c: TElement, poset: Poset) -> bool:
     lhs = poset.infimum(a, poset.supremum(b, c))
     rhs = poset.supremum(poset.infimum(a, b), poset.infimum(a, c))
     return lhs == rhs
 
 
-@register_poset_measure('is_distributive')
+@POSET_MEASURES.register('is_distributive')
 def is_distributive(poset: Poset) -> bool:
     elements = list(poset)
     for a in elements:
@@ -70,7 +60,7 @@ def is_distributive(poset: Poset) -> bool:
     return True
 
 
-@register_poset_measure('is_meet_distributive_element')
+@POSET_MEASURES.register('is_meet_distributive_element')
 def is_meet_distributive_element(a: TElement, poset: Poset) -> bool:
     meet = poset.infimum(a, *poset.direct_predecessors(a))
 
@@ -79,7 +69,7 @@ def is_meet_distributive_element(a: TElement, poset: Poset) -> bool:
     return is_boolean_lattice(sublattice)
 
 
-@register_poset_measure('is_meet_distributive')
+@POSET_MEASURES.register('is_meet_distributive')
 def is_meet_distributive(poset: Poset) -> bool:
     elements = list(poset)
     for element in elements:
@@ -88,7 +78,7 @@ def is_meet_distributive(poset: Poset) -> bool:
     return True
 
 
-@register_poset_measure('is_meet_semidistributive_triplet')
+@POSET_MEASURES.register('is_meet_semidistributive_triplet')
 def is_meet_semidistributive_triplet(a: TElement, b: TElement, c: TElement, poset: Poset) -> bool:
     meet1 = poset.infimum(a, b)
     meet2 = poset.infimum(a, c)
@@ -100,12 +90,12 @@ def is_meet_semidistributive_triplet(a: TElement, b: TElement, c: TElement, pose
     return False
 
 
-@register_poset_measure('meet_distributivity')
+@POSET_MEASURES.register('meet_distributivity')
 def meet_distributivity(poset: Poset) -> float:
     return sum(is_meet_distributive_element(el, poset) for el in poset)/len(poset)
 
 
-@register_poset_measure('is_meet_semidistributive')
+@POSET_MEASURES.register('is_meet_semidistributive')
 def is_meet_semidistributive(poset: Poset) -> bool:
     elements = list(poset)
     for a in elements:
@@ -116,7 +106,7 @@ def is_meet_semidistributive(poset: Poset) -> bool:
     return True
 
 
-@register_poset_measure('is_join_semidistributive_triplet')
+@POSET_MEASURES.register('is_join_semidistributive_triplet')
 def is_join_semidistributive_triplet(a: TElement, b: TElement, c: TElement, poset: Poset) -> bool:
     join1 = poset.supremum(a, b)
     join2 = poset.supremum(a, c)
@@ -128,7 +118,7 @@ def is_join_semidistributive_triplet(a: TElement, b: TElement, c: TElement, pose
     return False
 
 
-@register_poset_measure('is_join_semidistributive')
+@POSET_MEASURES.register('is_join_semidistributive')
 def is_join_semidistributive(poset: Poset) -> bool:
     elements = list(poset)
     for a in elements:

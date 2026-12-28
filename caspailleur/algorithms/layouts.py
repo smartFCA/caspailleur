@@ -6,6 +6,8 @@ from bitarray import bitarray
 from bitarray.util import zeros as bazeros
 from tqdm.auto import tqdm
 
+from caspailleur.registries import LINE_LAYOUTS
+
 T = TypeVar('T')
 Coordinate = tuple[float, float]
 
@@ -16,19 +18,8 @@ class LineLayoutProtocol(Protocol):
     ) -> dict[T, tuple[float, float]]:
         ...
 
-LINE_LAYOUT_REGISTRY: dict[str, LineLayoutProtocol] = dict()
 
-def register_line_layout(key: str):
-    def decorator(func):
-        #assert key not in LINE_LAYOUT_REGISTRY
-        LINE_LAYOUT_REGISTRY[key] = func
-        return func
-
-    return decorator
-
-
-
-@register_line_layout('nx-BFS')
+@LINE_LAYOUTS.register('nx-BFS')
 def nx_bfs_layout(nodes: set[T], edges: set[tuple[T, T]], start_: T = None) -> dict[T, tuple[float, float]]:
     import networkx as nx
 
@@ -42,7 +33,7 @@ def nx_bfs_layout(nodes: set[T], edges: set[tuple[T, T]], start_: T = None) -> d
     return {node: (float(x), float(y)) for node, (x, y) in pos.items()}
 
 
-@register_line_layout('nx-Multipartite')
+@LINE_LAYOUTS.register('nx-Multipartite')
 def nx_multipartite_layout(nodes: set[T], edges: set[tuple[T, T]], y_position: dict[T, float] = None) -> dict[T, tuple[float, float]]:
     import networkx as nx
 
@@ -247,10 +238,10 @@ def odis_layout(nodes: set[T], edges: set[tuple[T, T]], algorithm: str) -> dict[
     layout = {str_to_nodes[node_data.object_labels[0]]: (node_data.x, node_data.y) for node_data in drawing.nodes}
     return layout
 
-@register_line_layout('odis-dimdraw')
+@LINE_LAYOUTS.register('odis-dimdraw')
 def odis_dimdraw_layout(nodes: set[T], edges: set[tuple[T, T]]) -> dict[T, tuple[float, float]]:
     return odis_layout(nodes, edges, 'dimdraw')
 
-@register_line_layout('odis-sugiyama')
+@LINE_LAYOUTS.register('odis-sugiyama')
 def odis_sugiyama_layout(nodes: set[T], edges: set[tuple[T, T]]) -> dict[T, tuple[float, float]]:
     return odis_layout(nodes, edges, 'sugiyama')
