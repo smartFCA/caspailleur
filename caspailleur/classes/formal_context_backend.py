@@ -49,6 +49,11 @@ class FormalContextBackend(ABC):
     def attributes(self) -> set[int]:
         return set(range(self.n_attributes))
 
+    @property
+    def miners(self) -> dict[str, 'CASetMiner']:
+        from caspailleur.classes.miner import CASetMiner, CAS_POSET
+        return {cas: CASetMiner(data=self, cas=cas) for cas in CAS_POSET}
+
     #####################################################
     # Basic mathematical operations on a Formal Context #
     #####################################################

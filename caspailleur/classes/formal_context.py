@@ -260,6 +260,11 @@ class FormalContext:
     ########################
     # Functions for mining #
     ########################
+    @property
+    def miners(self) -> dict[str, 'CASetMiner']:
+        from caspailleur.classes.miner import CASetMiner, CAS_POSET
+        return {cas: CASetMiner(data=self, cas=cas) for cas in CAS_POSET}
+
     def iterate_descriptions(self, attribute_order: list[TAttribute] = None) -> Iterator[set[TAttribute]]:
         attribute_order = list(self.attributes) if attribute_order is None else attribute_order
         return powerset(attribute_order)

@@ -120,3 +120,11 @@ class ClosureSystem(Generic[T]):
 
     def __call__(self, subset: set[T]) -> set[T]:
         return self.closure(subset)
+
+    ##################
+    # Mining methods #
+    ##################
+    @property
+    def miners(self) -> dict[str, 'CASetMiner']:
+        from caspailleur.classes.miner import CASetMiner, CAS_POSET
+        return {cas: CASetMiner(data=self, cas=cas) for cas in CAS_POSET}

@@ -10,3 +10,4 @@ from caspailleur.classes.closure_system import ClosureSystem
 from caspailleur.classes.poset import Poset
 from . import fca_repo
 from caspailleur.classes.miner import CAS_POSET
+from . import algorithms

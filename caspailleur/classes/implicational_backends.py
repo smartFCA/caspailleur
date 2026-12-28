@@ -98,6 +98,11 @@ class ImplicationalSystemBackend(ABC):
         return self._n_attributes
         return max(max(premise | conclusion, default=0) for premise, conclusion in self.implications.items()) + 1
 
+    @property
+    def miners(self) -> dict[str, 'CASetMiner']:
+        from caspailleur.classes.miner import CASetMiner, CAS_POSET
+        return {cas: CASetMiner(data=self, cas=cas) for cas in CAS_POSET}
+
     def iterate_closures(
             self,
             algorithm: Literal[tuple(CLOSURE_ITERATOR_REGISTRY)] = 'CbO-FW',

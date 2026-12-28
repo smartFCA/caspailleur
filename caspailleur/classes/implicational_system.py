@@ -36,7 +36,7 @@ class ImplicationalSystem:
                 for premise, conclusion in self.backend.implications.items()}
 
     @implications.setter
-    def implications(self, value: dict[frozenset[TAttribute], set[TAttribute]]) -> None:
+    def implications(self, value: dict[frozenset[T], set[T]]) -> None:
         self.clear()
         for premise, conclusion in value.items():
             self.add(premise, conclusion)
@@ -158,7 +158,15 @@ class ImplicationalSystem:
         for premise, conclusion in implications.items():
             self.add(premise, conclusion)
 
-    def saturate(self, description: set[TAttribute], single_pass: bool = False) -> set[TAttribute]:
+    #####################
+    # Mining algorithms #
+    #####################
+    @property
+    def miners(self) -> dict[str, 'CASetMiner']:
+        from caspailleur.classes.miner import CASetMiner, CAS_POSET
+        return {cas: CASetMiner(data=self, cas=cas) for cas in CAS_POSET}
+
+    def saturate(self, description: set[T], single_pass: bool = False) -> set[T]:
         return self._idxs2attrs(self.backend.saturate(self._attrs2idxs(description), single_pass=single_pass))
 
     def __call__(self, description: set[TAttribute]) -> set[TAttribute]:

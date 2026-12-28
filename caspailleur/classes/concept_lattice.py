@@ -130,3 +130,8 @@ class ConceptLattice(Poset):
         if 'labels' not in draw_kwargs:
             draw_kwargs['labels'] = {concept: self.reduced_label(concept) for concept in self}
         super().draw(ax=ax, layout_type=layout_type, **draw_kwargs)
+
+    @property
+    def miners(self) -> dict[str, 'CASetMiner']:
+        from caspailleur.classes.miner import CASetMiner, CAS_POSET
+        return {cas: CASetMiner(data=self, cas=cas) for cas in CAS_POSET}
