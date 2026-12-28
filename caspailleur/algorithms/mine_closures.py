@@ -216,3 +216,26 @@ def lcm_at_skmine(
         all_attributes = frozenset({m for itemset in itemsets for m in itemset})
         intents.append((all_attributes, {'support': 0}))
     return intents
+
+
+@CASMINER_ALGORITHMS.register(
+    entry_name='NextClosure@odis',
+    output='closure',
+    direction='descending',
+    traversal_type='lectic',
+)
+def next_closure_at_odis(named_itemsets: dict[str, set[str]]) -> Iterable[tuple[frozenset[str], dict]]:
+    from odis import FormalContext
+
+    objs_map, attrs_map = {}, {}
+    for g, itemset in named_itemsets.items():
+        objs_map[str(g)] = g
+        for m in itemset:
+            attrs_map[str(m)] = m
+
+    context = FormalContext.from_dict({str(k): set(map(str, vs)) for k, vs in named_itemsets.items()})
+
+    concepts = context.concepts(lazy=True)
+    return ((frozenset(map(attrs_map.__getitem__, c.intent)), {'extent': set(map(objs_map.__getitem__, c.extent))})
+            for c in concepts)
+

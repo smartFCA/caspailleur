@@ -92,6 +92,10 @@ class ConceptLattice(Poset):
     def itemsets(self) -> list[set[TAttribute]]:
         return [self.intent({g}) for g in self.objects]
 
+    @property
+    def named_itemsets(self) -> dict[TObject, set[TAttribute]]:
+        return {g: self.intent({g}) for g in self.objects}
+
     def object_concept(self, object_: TObject) -> Concept:
         # TODO: optimise (a lot)
         return min([c for c in self if object_ in c.extent], key=lambda c: len(c.extent))

@@ -63,6 +63,11 @@ class FormalContext:
         return [self._idxs2attrs(itemset) for itemset in self.backend.itemsets]
 
     @property
+    def named_itemsets(self) -> dict[TObject, set[TAttribute]]:
+        return {self._objects[g_idx]: self._idxs2attrs(itemset_idxs)
+                for g_idx, itemset_idxs in self.backend.named_itemsets.items()}
+
+    @property
     def backend(self) -> FormalContextBackend:
         return self._backend
 
