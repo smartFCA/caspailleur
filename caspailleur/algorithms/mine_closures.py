@@ -184,3 +184,35 @@ def NextClosure(
     while intent is not None:
         yield intent, dict()
         intent = next_closure_func(intent)
+
+
+@CASMINER_ALGORITHMS.register(
+    entry_name='LCM@Skmine',
+    output='closure',
+    direction='descending',
+)
+def lcm_at_skmine(
+        itemsets: Iterable[set[T]],
+        min_support: int = 0
+) -> Iterable[tuple[frozenset[T], dict]]:
+    itemsets = list(map(list, itemsets))
+
+    from packaging.version import Version
+    import sklearn
+    if Version(sklearn.__version__) >= Version('1.7.0'):
+        raise EnvironmentError('`skmine` package uses _validate_data function that was removed since scikit-learn v1.7.0. '
+                               'Downgrade your `scikit-learn` package to version 1.6.1 or below.')
+
+    from skmine.itemsets import LCM
+    lcm = LCM(min_supp=min_support if min_support > 0 else 1)
+    df = lcm.fit_transform(list(itemsets))
+
+
+    intents = []
+    if df['support'].max() == len(itemsets):
+        intents.append([frozenset(), {'support': len(itemsets)}])
+    intents += [(frozenset(row.pop('itemset')), dict(row)) for _, row in df.iterrows()]
+    if min_support == 0:
+        all_attributes = frozenset({m for itemset in itemsets for m in itemset})
+        intents.append((all_attributes, {'support': 0}))
+    return intents

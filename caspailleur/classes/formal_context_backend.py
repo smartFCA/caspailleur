@@ -50,6 +50,10 @@ class FormalContextBackend(ABC):
         return set(range(self.n_attributes))
 
     @property
+    def itemsets(self) -> list[set[int]]:
+        return [self.intent([i]) for i in range(self.n_objects)]
+
+    @property
     def miners(self) -> dict[str, 'CASetMiner']:
         from caspailleur.classes.miner import CASetMiner, CAS_POSET
         return {cas: CASetMiner(data=self, cas=cas) for cas in CAS_POSET}

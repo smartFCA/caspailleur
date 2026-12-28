@@ -59,6 +59,10 @@ class FormalContext:
         self.backend.incidence = {(self._object_index_map[g], self._attribute_index_map[m]) for g, m in value}
 
     @property
+    def itemsets(self) -> list[set[TAttribute]]:
+        return [self._idxs2attrs(itemset) for itemset in self.backend.itemsets]
+
+    @property
     def backend(self) -> FormalContextBackend:
         return self._backend
 
