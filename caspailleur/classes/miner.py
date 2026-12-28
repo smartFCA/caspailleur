@@ -49,9 +49,9 @@ class CASetMiner:
         algo_data = CASMINER_ALGORITHMS[algorithm.rstrip(self.PF_SUFFIX)]
 
         if data is not None:
-            mining_kwargs, closure_func, back_front_mapping = self.parse_data(data, algorithm)
+            mining_kwargs, closure_func = self.parse_data(data, algorithm)
         else:
-            mining_kwargs, closure_func, back_front_mapping = self._parsed_data
+            mining_kwargs, closure_func = self._parsed_data
             mining_kwargs = {k: v for k, v in mining_kwargs.items() if k in algo_data['parameters']}
 
         mine_func = algo_data['entry']
@@ -60,9 +60,6 @@ class CASetMiner:
         if algorithm.endswith(self.PF_SUFFIX):
             definition_check = partial(DEFINITIONS_REGISTRY[cas]['function'], closure_func=closure_func)
             output = ((description, metadata) for description, metadata in output if definition_check(description))
-
-        if back_front_mapping is not None:
-            output = ((frozenset(back_front_mapping(description)), metadata) for description, metadata in output)
 
         return output
 
@@ -102,19 +99,13 @@ class CASetMiner:
     @staticmethod
     def parse_data(
             data: DataFormat, algorithm: CASMINER_ALGORITHMS.typehint = None
-    ) -> tuple[dict[str, Iterable | Callable], Callable, Callable[[Iterable[int]], Iterable[T]]]:
+    ) -> tuple[dict[str, Iterable | Callable], Callable]:
         if algorithm is not None:
             params = CASMINER_ALGORITHMS[algorithm.rstrip('_func')]['parameters']
         else:
             params = set()
             for vals in CASMINER_ALGORITHMS.values():
                 params |= vals['parameters']
-
-        if isinstance(data, (FormalContext, ImplicationalSystem)):
-            back2front_mapping = data._idxs2attrs
-            data = data.backend
-        else:
-            back2front_mapping = None
 
         closys = data.closure_system() if not isinstance(data, ClosureSystem) else data
         closure_func = closys.closure
@@ -129,4 +120,4 @@ class CASetMiner:
             try: mining_kwargs[k] = closys.__getattribute__(k.rstrip('_func'))
             except AttributeError: pass
 
-        return mining_kwargs, closure_func, back2front_mapping
+        return mining_kwargs, closure_func
