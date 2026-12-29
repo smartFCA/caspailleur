@@ -88,6 +88,9 @@ class FormalContextBackend(ABC):
         projection_chain = (self.project(attributes_order[:i]) for i in range(len(attributes_order)))
         return projection_chain
 
+    def support(self, description: Iterable[int]) -> int:
+        return len(self.extent(description))
+
     #####################
     # Data manipulation #
     #####################

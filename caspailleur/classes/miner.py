@@ -28,10 +28,16 @@ DataFormat = FormalContext | FormalContextBackend | ConceptLattice | Implication
 class CASetMiner:
     PF_SUFFIX = '_POSTFILTER'
 
-    def __init__(self, data: DataFormat = None, cas: Literal[tuple(CAS_POSET)] = None):
+    def __init__(
+            self,
+            data: DataFormat = None,
+            cas: Literal[tuple(CAS_POSET)] = None,
+            **constraints,
+    ):
         self._parsed_data = self.parse_data(data)
         assert cas is None or cas in DEFINITIONS_REGISTRY
         self.cas = cas
+        self.constraints = constraints
 
     def mine(
             self,
@@ -39,11 +45,13 @@ class CASetMiner:
             timebudget_seconds: int = None,
             cas: Literal[tuple(CAS_POSET)] = None,
             data: DataFormat = None,
+            **constraints,
     ) -> Iterator[Iterable[T]]:
         cas = cas if cas is not None else self.cas
         assert cas is not None and cas in DEFINITIONS_REGISTRY
 
-        available_algos = self.algorithms(cas=cas, include_postfilter_algorithms=True)
+        constraints = self.constraints | constraints
+        available_algos = self.algorithms(cas=cas, include_postfilter_algorithms=True, constraint_names=set(constraints))
         assert algorithm in available_algos
 
         algo_data = CASMINER_ALGORITHMS[algorithm.rstrip(self.PF_SUFFIX)]
@@ -53,6 +61,9 @@ class CASetMiner:
         else:
             mining_kwargs, closure_func = self._parsed_data
             mining_kwargs = {k: v for k, v in mining_kwargs.items() if k in algo_data['parameters']}
+
+        for constraint in set(constraints) & algo_data['parameters']:
+            mining_kwargs[constraint] = constraints.get(constraint)
 
         mine_func = algo_data['entry']
         output = self.timed_iterator(mine_func, mining_kwargs, timebudget_seconds)
@@ -78,19 +89,23 @@ class CASetMiner:
     def algorithms(
             self,
             cas: Literal[tuple(CAS_POSET)] = None,
-            include_postfilter_algorithms: bool = False
+            include_postfilter_algorithms: bool = False,
+            constraint_names: set[str] = None
     ) -> Registry:
+        constraint_names = set(constraint_names) if constraint_names is not None else set(self.constraints)
         cas = cas if cas is not None else self.cas
+
         algos = {
             algname: algdata for algname, algdata in CASMINER_ALGORITHMS.items()
-            if algdata['output'] == cas
+            if algdata['output'] == cas and constraint_names.issubset(algdata['parameters'])
         }
         if include_postfilter_algorithms:
-            sub_cas = CAS_POSET.predecessors(cas, reflexive_output=False)
-            algos |= {
+            sub_cas = CAS_POSET.predecessors(cas, reflexive_output=True)
+            postfilter_algos = {
                 algname+self.PF_SUFFIX: algdata for algname, algdata in CASMINER_ALGORITHMS.items()
-                if algdata['output'] in sub_cas
+                if algdata['output'] in sub_cas and algname not in algos
             }
+            algos |= postfilter_algos
 
         registry = Registry()
         for k, v in algos.items(): registry[k] = v
