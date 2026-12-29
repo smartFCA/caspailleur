@@ -48,6 +48,9 @@ class Registry(dict):
             if isinstance(func_or_class, Callable):
                 signature = inspect.signature(func_or_class)
                 entry['parameters'] = set(signature.parameters)
+                entry['required_parameters'] = {p for p, v in signature.parameters.items() if v.default is inspect._empty}
+                entry['optional_parameters'] = entry['parameters']-entry['required_parameters']
+                entry['default_values'] = {p: signature.parameters[p].default for p in entry['optional_parameters']}
 
             if entry_name in self and force_register:
                 new_ = {k: inspect.getsource(v) if isinstance(v, Callable) else v for k, v in entry.items()}
