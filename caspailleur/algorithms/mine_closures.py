@@ -17,12 +17,14 @@ TAttribute = TypeVar('TAttribute', bound=Hashable)
 def CbO(
         ground_set: Iterable[T],
         closure_func: Callable[[Iterable[T]], set[T]],
-        canonicity_test_func: Callable[[tuple[T, ...]], bool] = None
+        canonicity_test_func: Callable[[tuple[T, ...]], bool] = None,
+        support_func: Callable[[Iterable[T]], int] = None, min_support: int = None,
 ) -> Iterable[tuple[frozenset[T], dict]]:
     # Preparation stage
     ground_list = list(ground_set)
     attr_indices = {m: idx for idx, m in enumerate(ground_list)}
     ground_len = len(ground_list)
+    test_support = support_func is not None and min_support is not None
 
     if canonicity_test_func is None:
         def canonicity_test_func(description: tuple[T,...]) -> bool:
@@ -35,9 +37,16 @@ def CbO(
     stack = deque([(tuple(), -1)])
     while stack:
         description, last_added = stack.pop()
+
+        extra_data = dict()
+        if test_support:
+            extra_data['support'] = support_func(description)
+            if extra_data['support'] < min_support:
+                continue
+
         if not canonicity_test_func(description): continue
         closure = closure_func(description)
-        yield frozenset(closure), dict()
+        yield frozenset(closure), extra_data
 
         nexts = ((i, ground_list[i]) for i in reversed(range(last_added+1, ground_len))
                  if ground_list[i] not in closure)
@@ -55,11 +64,12 @@ def CbOI(
         ground_set: Iterable[T],
         closure_func: Callable[[Iterable[T]], set[T]],
         binary_closure_func: Callable[[Iterable[T]], set[T]] = None,
+        support_func: Callable[[Iterable[T]], int] = None, min_support: int = None,
 ) -> Iterable[tuple[frozenset[T], dict]]:
     # Preparation stage
     ground_list = list(ground_set)
-    attr_indices = {m: idx for idx, m in enumerate(ground_list)}
     ground_len = len(ground_list)
+    test_support = support_func is not None and min_support is not None
 
     if binary_closure_func is None:
         def binary_closure_func(description: Iterable[T]) -> set[T]:
@@ -73,11 +83,18 @@ def CbOI(
     stack = deque([(tuple(), set())])
     while stack:
         description, forbidden = stack.pop()
+
+        extra_data = dict()
+        if test_support:
+            extra_data['support'] = support_func(description)
+            if extra_data['support'] < min_support:
+                continue
+
         closure = closure_func(description)
         is_canonic = closure.isdisjoint(forbidden)
         if not is_canonic:
             continue
-        yield frozenset(closure), dict()
+        yield frozenset(closure), extra_data
 
         next_indices = set()
         stack_to_add = []
@@ -238,4 +255,3 @@ def next_closure_at_odis(named_itemsets: dict[str, set[str]]) -> Iterable[tuple[
     concepts = context.concepts(lazy=True)
     return ((frozenset(map(attrs_map.__getitem__, c.intent)), {'extent': set(map(objs_map.__getitem__, c.extent))})
             for c in concepts)
-
